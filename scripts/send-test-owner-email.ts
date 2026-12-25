@@ -1,18 +1,18 @@
 /**
- * Sends one clearly labelled TEST email to ORDER_NOTIFY_EMAIL so the Resend
- * setup can be checked without placing a real order.
+ * Sends one clearly labelled TEST email to ORDER_NOTIFY_EMAIL (or GMAIL_USER)
+ * so the Gmail setup can be checked without placing a real order.
  *
  *   pnpm email:test-owner
  */
 import dotenv from "dotenv";
-import { createResendClient } from "../lib/email/client";
+import { createGmailTransport } from "../lib/email/client";
 import { buildOwnerNewOrderEmail, type OwnerEmailOrder } from "../lib/email/template";
 
 dotenv.config({ path: [".env.local", ".env"] });
 
-const apiKey = process.env.RESEND_API_KEY?.trim();
-const to = process.env.ORDER_NOTIFY_EMAIL?.trim();
-const from = process.env.EMAIL_FROM?.trim();
+const user = process.env.GMAIL_USER?.trim();
+const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+const to = process.env.ORDER_NOTIFY_EMAIL?.trim() || user;
 
 const sampleOrder: OwnerEmailOrder = {
   orderNumber: "TEST-0000",
@@ -52,9 +52,9 @@ const sampleOrder: OwnerEmailOrder = {
 };
 
 async function main(): Promise<void> {
-  if (!apiKey || !to || !from) {
+  if (!user || !appPassword || !to) {
     console.error(
-      "Refusing to send: RESEND_API_KEY, ORDER_NOTIFY_EMAIL and EMAIL_FROM must all be set (in .env.local).",
+      "Refusing to send: GMAIL_USER and GMAIL_APP_PASSWORD must both be set (in .env.local).",
     );
     process.exit(1);
   }
@@ -67,29 +67,26 @@ async function main(): Promise<void> {
     adminOrderUrl: `${siteUrl}/admin/orders/${sampleOrder.orderNumber}`,
   });
 
-  console.log(`Sending a TEST owner email from ${from} to ${to} ...`);
+  console.log("Sending a TEST owner email from GMAIL_USER to ORDER_NOTIFY_EMAIL (or GMAIL_USER) ...");
 
-  const { error } = await createResendClient(apiKey).emails.send({
-    from,
-    to,
+  await createGmailTransport({ user, appPassword }).sendMail({
+    from: { name: "Art Passion", address: user },
+    to: { name: "", address: to },
     subject: `[TEST] ${message.subject}`,
     html: message.html,
     text: message.text,
   });
 
-  if (error) {
-    console.error(`Resend rejected the TEST email: ${error.message}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  console.log("TEST email sent. Check the ORDER_NOTIFY_EMAIL inbox.");
+  console.log("TEST email sent. Check that inbox.");
 }
 
 main().catch((error: unknown) => {
+  // The code only: Gmail's full reply can repeat the account address.
+  const code = (error as { code?: unknown } | null)?.code;
   console.error(
-    "The TEST email could not be sent:",
-    error instanceof Error ? error.message : "unknown error",
+    code === "EAUTH"
+      ? "Gmail refused the login. Check GMAIL_USER and the app password."
+      : `The TEST email could not be sent (${typeof code === "string" ? code : "unknown error"}).`,
   );
   process.exitCode = 1;
 });

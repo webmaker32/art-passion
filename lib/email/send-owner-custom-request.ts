@@ -6,15 +6,15 @@ import {
   readItemsInside,
 } from "@/lib/custom-request-details";
 import { prisma } from "@/lib/db";
-import { getOwnerEmailConfig } from "@/lib/email/config";
+import { getMailAccount, getOwnerEmailAddress } from "@/lib/email/config";
 import { buildOwnerCustomRequestEmail } from "@/lib/email/custom-request-template";
-import { sendOwnerEmail } from "@/lib/email/send-owner-email";
+import { sendEmailOnce } from "@/lib/email/send-email";
 import type { OwnerEmailResult } from "@/lib/email/send-owner-new-order";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
 /**
- * Emails the owner about a saved custom request and, once Resend accepts it,
+ * Emails the owner about a saved custom request and, once Gmail accepts it,
  * stamps ownerNotifiedAt so admin can show whether the email went out.
  *
  * Never throws: the request is already saved, and an email problem must not
@@ -24,8 +24,8 @@ export async function sendOwnerCustomRequestEmail(
   id: string,
   photosChosen = 0,
 ): Promise<OwnerEmailResult> {
-  const config = getOwnerEmailConfig();
-  if (!config) return { status: "skipped" };
+  const account = getMailAccount();
+  if (!account) return { status: "skipped" };
 
   try {
     const request = await prisma.customRequest.findUnique({
@@ -52,11 +52,14 @@ export async function sendOwnerCustomRequestEmail(
         photosChosen,
       },
     );
-    const sent = await sendOwnerEmail(config, message, `custom-request/${id}`);
-    if (!sent) {
-      logger.warn("notification_failed");
-      return { status: "failed" };
-    }
+    const status = await sendEmailOnce(account, {
+      key: `custom-request/${id}`,
+      to: getOwnerEmailAddress(account),
+      replyTo: request.customerEmail,
+      message,
+    });
+    if (status === "failed") logger.warn("notification_failed");
+    if (status !== "sent") return { status };
 
     await prisma.customRequest.update({
       where: { id },

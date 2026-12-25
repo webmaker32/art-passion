@@ -12,7 +12,7 @@ Read AGENTS.md, docs/OPERATIONS.md and docs/ROADMAP.md first. Then check and rep
 2. `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass.
 3. `pnpm exec prisma migrate status` shows no unapplied migrations (read-only).
 4. No leftover owner TODOs or placeholders on public pages (see lib/content/owner-placeholders.test.ts), and ownerApprovedPolicyText in lib/content/legal.ts is true.
-5. NEXT_PUBLIC_SITE_URL, Google login redirect URI and email sender (EMAIL_FROM, Resend domain) point at the real domain, not localhost.
+5. NEXT_PUBLIC_SITE_URL and the Google login redirect URI point at the real domain, not localhost; GMAIL_USER and GMAIL_APP_PASSWORD are set for shop emails.
 6. Sentry DSN set, Upstash rate limiting set, Cloudinary set, admin password changed (owner says done).
 7. No test orders or demo products left (ask the owner; don't query the database).
 8. git status is clean and master is pushed.

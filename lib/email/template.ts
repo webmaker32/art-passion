@@ -1,4 +1,5 @@
 import { customisationLines, readCustomisationSummary } from "@/lib/customisation";
+import type { EmailMessage } from "@/lib/email/send-email";
 import { formatPrice } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 
@@ -38,12 +39,6 @@ export type OwnerEmailOrder = {
   giftNote: string | null;
   orderNotes: string | null;
   items: OwnerEmailOrderItem[];
-};
-
-export type OwnerEmailMessage = {
-  subject: string;
-  html: string;
-  text: string;
 };
 
 export const OWNER_EMAIL_REMINDER =
@@ -96,7 +91,7 @@ function formatPlacedAt(value: Date): string {
 export function buildOwnerNewOrderEmail(
   order: OwnerEmailOrder,
   options: { adminOrderUrl: string },
-): OwnerEmailMessage {
+): EmailMessage {
   const subject = `New order ${order.orderNumber}, ${rupees(order.total)}`;
   const placedAt = formatPlacedAt(order.createdAt);
   const status = statusLabel(order.status);

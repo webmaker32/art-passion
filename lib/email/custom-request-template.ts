@@ -3,7 +3,8 @@ import {
   type CustomRequestDetails,
 } from "@/lib/custom-request-details";
 import { formatPakistaniMobile } from "@/lib/phone";
-import { escapeHtml, type OwnerEmailMessage } from "@/lib/email/template";
+import type { EmailMessage } from "@/lib/email/send-email";
+import { escapeHtml } from "@/lib/email/template";
 
 export type OwnerEmailCustomRequest = CustomRequestDetails & {
   reference: string;
@@ -23,7 +24,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 export function buildOwnerCustomRequestEmail(
   request: OwnerEmailCustomRequest,
   options: { adminRequestUrl: string; photosChosen?: number },
-): OwnerEmailMessage {
+): EmailMessage {
   const subject = `New custom request ${request.reference}`;
   const details: Array<[string, string]> = [
     ["Name", request.customerName],

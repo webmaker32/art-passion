@@ -19,7 +19,9 @@ process.env.EASYPAISA_NUMBER = "0300-0000000";
 // Optional live services stay off unless a test sets its own fake values.
 for (const name of [
   "CLOUDINARY_URL",
-  "RESEND_API_KEY",
+  "GMAIL_USER",
+  "GMAIL_APP_PASSWORD",
+  "ORDER_NOTIFY_EMAIL",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
   "SENTRY_DSN",

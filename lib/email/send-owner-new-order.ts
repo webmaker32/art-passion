@@ -1,14 +1,15 @@
 import "server-only";
 
 import { prisma } from "@/lib/db";
-import { getOwnerEmailConfig } from "@/lib/email/config";
-import { sendOwnerEmail } from "@/lib/email/send-owner-email";
+import { getMailAccount, getOwnerEmailAddress } from "@/lib/email/config";
+import { sendEmailOnce } from "@/lib/email/send-email";
 import { buildOwnerNewOrderEmail, type OwnerEmailOrder } from "@/lib/email/template";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
 export type OwnerEmailResult = {
-  status: "sent" | "skipped" | "failed";
+  /** "duplicate" means this email was already sent, or already tried. */
+  status: "sent" | "duplicate" | "skipped" | "failed";
 };
 
 /**
@@ -21,8 +22,8 @@ export type OwnerEmailResult = {
 export async function sendOwnerNewOrderEmail(
   orderNumber: string,
 ): Promise<OwnerEmailResult> {
-  const config = getOwnerEmailConfig();
-  if (!config) {
+  const account = getMailAccount();
+  if (!account) {
     return { status: "skipped" };
   }
 
@@ -38,19 +39,16 @@ export async function sendOwnerNewOrderEmail(
       adminOrderUrl: `${siteUrl}/admin/orders/${encodeURIComponent(order.orderNumber)}`,
     });
 
-    // Order numbers are never reused, so the key identifies this one email.
-    const sent = await sendOwnerEmail(
-      config,
+    const status = await sendEmailOnce(account, {
+      // Order numbers are never reused, so the key identifies this one email.
+      key: `new-order/${order.orderNumber}`,
+      to: getOwnerEmailAddress(account),
+      // Pressing Reply writes to the customer, when they gave an email.
+      replyTo: order.customerEmail,
       message,
-      `new-order/${order.orderNumber}`,
-    );
-
-    if (!sent) {
-      logger.warn("notification_failed");
-      return { status: "failed" };
-    }
-
-    return { status: "sent" };
+    });
+    if (status === "failed") logger.warn("notification_failed");
+    return { status };
   } catch {
     logger.warn("notification_failed");
     return { status: "failed" };

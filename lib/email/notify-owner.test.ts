@@ -45,7 +45,7 @@ describe("notifyOwnerOfNewOrder", () => {
   });
 
   it("swallows a rejected send so the order is never affected", async () => {
-    sendMock.mockRejectedValue(new Error("resend is down"));
+    sendMock.mockRejectedValue(new Error("gmail is down"));
 
     notifyOwnerOfNewOrder("AP-2026-0001");
 

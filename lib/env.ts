@@ -27,11 +27,13 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1, "CLOUDINARY_CLOUD_NAME is required for image uploads"),
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required for image uploads"),
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required for image uploads"),
-  // Owner new-order email (Resend). Optional on purpose: the shop keeps working
-  // without them, the notification is simply skipped and logged once.
-  RESEND_API_KEY: z.string().trim().optional(),
+  // The shop's Gmail and its app password, for every email the shop sends.
+  // Optional on purpose: without them the shop keeps working and emails are
+  // skipped, with one warning in the log.
+  GMAIL_USER: z.string().trim().optional(),
+  GMAIL_APP_PASSWORD: z.string().trim().optional(),
+  // Where new order and custom request emails go. Not set: to GMAIL_USER.
   ORDER_NOTIFY_EMAIL: z.string().trim().optional(),
-  EMAIL_FROM: z.string().trim().optional(),
   UPSTASH_REDIS_REST_URL: z.string().trim().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().trim().optional(),
   // "Continue with Google". Optional: the button is hidden unless both are set.
@@ -58,9 +60,9 @@ export const env = envSchema.parse({
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
-  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  GMAIL_USER: process.env.GMAIL_USER,
+  GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD,
   ORDER_NOTIFY_EMAIL: process.env.ORDER_NOTIFY_EMAIL,
-  EMAIL_FROM: process.env.EMAIL_FROM,
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,

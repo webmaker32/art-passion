@@ -2,23 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { sendMock, constructorMock, findUniqueMock } = vi.hoisted(() => ({
+const { sendMock, findUniqueMock, claimMock } = vi.hoisted(() => ({
   sendMock: vi.fn(),
-  constructorMock: vi.fn(),
   findUniqueMock: vi.fn(),
+  claimMock: vi.fn(),
 }));
 
-vi.mock("resend", () => ({
-  Resend: class {
-    emails = { send: sendMock };
-    constructor(apiKey: string) {
-      constructorMock(apiKey);
-    }
-  },
+vi.mock("nodemailer", () => ({
+  default: { createTransport: () => ({ sendMail: sendMock }) },
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { order: { findUnique: findUniqueMock } },
+  prisma: {
+    order: { findUnique: findUniqueMock },
+    emailLog: { create: claimMock, update: vi.fn() },
+  },
 }));
 
 import { env } from "@/lib/env";
@@ -55,110 +53,78 @@ const orderRow = {
   ],
 };
 
-function configureEnv(overrides: Record<string, string | undefined>): void {
-  mutableEnv.RESEND_API_KEY = overrides.RESEND_API_KEY;
-  mutableEnv.ORDER_NOTIFY_EMAIL = overrides.ORDER_NOTIFY_EMAIL;
-  mutableEnv.EMAIL_FROM = overrides.EMAIL_FROM;
-}
-
 describe("sendOwnerNewOrderEmail", () => {
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    sendMock.mockReset();
-    constructorMock.mockReset();
-    findUniqueMock.mockReset();
-    configureEnv({
-      RESEND_API_KEY: "re_test_key",
-      ORDER_NOTIFY_EMAIL: "owner@example.com",
-      EMAIL_FROM: "Art Passion <orders@example.com>",
-    });
+    sendMock.mockReset().mockResolvedValue({ messageId: "m1" });
+    findUniqueMock.mockReset().mockResolvedValue(orderRow);
+    claimMock.mockReset().mockResolvedValue({ id: "log-1" });
+    mutableEnv.GMAIL_USER = "shop@example.com";
+    mutableEnv.GMAIL_APP_PASSWORD = "test app pass word";
+    mutableEnv.ORDER_NOTIFY_EMAIL = "owner@example.com";
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("sends one email to the owner when everything is configured", async () => {
-    findUniqueMock.mockResolvedValue(orderRow);
-    sendMock.mockResolvedValue({ data: { id: "email_1" }, error: null });
+  it("sends one email to the owner, and Reply goes to the customer", async () => {
+    await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
+      status: "sent",
+    });
 
-    const result = await sendOwnerNewOrderEmail("AP-2026-0001");
-
-    expect(result).toEqual({ status: "sent" });
-    expect(constructorMock).toHaveBeenCalledWith("re_test_key");
     expect(sendMock).toHaveBeenCalledTimes(1);
-    expect(sendMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "owner@example.com",
-        from: "Art Passion <orders@example.com>",
-        subject: "New order AP-2026-0001, Rs 4,250",
-      }),
-      { idempotencyKey: "new-order/AP-2026-0001" },
+    const [payload] = sendMock.mock.calls[0];
+    expect(payload).toMatchObject({
+      to: { name: "", address: "owner@example.com" },
+      from: { name: "Art Passion", address: "shop@example.com" },
+      replyTo: { name: "", address: "ayesha@example.com" },
+      subject: "New order AP-2026-0001, Rs 4,250",
+    });
+    expect(claimMock).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { key: "new-order/AP-2026-0001" } }),
     );
-
-    const payload = sendMock.mock.calls[0][0] as { html: string; text: string };
     expect(payload.html).toContain("http://localhost:3000/admin/orders/AP-2026-0001");
     expect(payload.text).toContain("Ayesha Khan");
     expect(payload.html).not.toMatch(/accessToken/i);
     expect(payload.text).not.toMatch(/[0-9a-f]{32,}/i);
   });
 
-  it("skips sending when the email settings are missing, without throwing", async () => {
-    configureEnv({});
-
-    const result = await sendOwnerNewOrderEmail("AP-2026-0001");
-
-    expect(result).toEqual({ status: "skipped" });
-    expect(sendMock).not.toHaveBeenCalled();
-    expect(constructorMock).not.toHaveBeenCalled();
-    expect(findUniqueMock).not.toHaveBeenCalled();
+  it("leaves out Reply-To when the customer gave no email", async () => {
+    findUniqueMock.mockResolvedValue({ ...orderRow, customerEmail: null });
+    await sendOwnerNewOrderEmail("AP-2026-0001");
+    expect(sendMock.mock.calls[0][0]).not.toHaveProperty("replyTo");
   });
 
-  it("skips sending when only one setting is missing", async () => {
-    configureEnv({ RESEND_API_KEY: "re_test_key", ORDER_NOTIFY_EMAIL: "", EMAIL_FROM: "a@b.test" });
+  it.each(["", "Owner <owner@example.com>", "a@example.com, b@example.com"])(
+    "writes to the shop's Gmail when the owner address is %j",
+    async (value) => {
+      mutableEnv.ORDER_NOTIFY_EMAIL = value;
+      await sendOwnerNewOrderEmail("AP-2026-0001");
+      expect(sendMock.mock.calls[0][0].to.address).toBe("shop@example.com");
+    },
+  );
 
-    const result = await sendOwnerNewOrderEmail("AP-2026-0001");
+  it.each(["GMAIL_USER", "GMAIL_APP_PASSWORD"])(
+    "skips without touching anything when %s is missing",
+    async (name) => {
+      mutableEnv[name] = undefined;
+      await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
+        status: "skipped",
+      });
+      expect(sendMock).not.toHaveBeenCalled();
+      expect(findUniqueMock).not.toHaveBeenCalled();
+      expect(claimMock).not.toHaveBeenCalled();
+    },
+  );
 
-    expect(result).toEqual({ status: "skipped" });
-    expect(sendMock).not.toHaveBeenCalled();
-  });
-
-  it("reports a failure instead of throwing when Resend returns an error", async () => {
-    findUniqueMock.mockResolvedValue(orderRow);
-    sendMock.mockResolvedValue({
-      data: null,
-      error: { name: "validation_error", message: "The from address is not verified." },
-    });
-
+  it("reports a failure instead of throwing when Gmail refuses the login", async () => {
+    sendMock.mockRejectedValue(
+      Object.assign(new Error("no"), { code: "EAUTH", responseCode: 535 }),
+    );
     await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
       status: "failed",
     });
-    // One retry, then it gives up.
-    expect(sendMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("reports a failure instead of throwing when Resend rejects the call", async () => {
-    findUniqueMock.mockResolvedValue(orderRow);
-    sendMock.mockRejectedValue(new Error("network down"));
-
-    await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
-      status: "failed",
-    });
-    expect(sendMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("retries once with the same idempotency key and succeeds", async () => {
-    findUniqueMock.mockResolvedValue(orderRow);
-    sendMock
-      .mockRejectedValueOnce(new Error("socket hang up"))
-      .mockResolvedValueOnce({ data: { id: "email_1" }, error: null });
-
-    await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
-      status: "sent",
-    });
-    expect(sendMock).toHaveBeenCalledTimes(2);
-    expect(sendMock.mock.calls[0][1]).toEqual(sendMock.mock.calls[1][1]);
-    expect(sendMock.mock.calls[0][0]).toEqual(sendMock.mock.calls[1][0]);
   });
 
   it("reports a failure when the order cannot be read", async () => {

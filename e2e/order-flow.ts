@@ -7,6 +7,11 @@
  * places two TEST orders ("TEST ORDER - delete" in the notes), which lower the
  * product's stock until the owner cancels them in the admin.
  *
+ * The server sends real emails when it has the Gmail settings. Start it with
+ * them blanked, in PowerShell:
+ *
+ *   $env:GMAIL_APP_PASSWORD = " "; pnpm dev
+ *
  * Checks: the confirmation page opens after "Place order" (on a throttled
  * connection, after a refresh and from a revisited /checkout), transaction ID
  * validation (valid, empty, short, long, odd characters, repeat, rate limit),

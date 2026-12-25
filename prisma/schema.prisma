@@ -376,3 +376,21 @@ model CustomRequestImage {
 
   @@unique([requestId, position])
 }
+
+enum EmailStatus {
+  SENDING
+  SENT
+  FAILED
+  UNSURE
+}
+
+// One row per email the shop sends, written before sending. The unique key is
+// what stops the same email going out twice. It holds no address and no
+// content. UNSURE: the connection dropped when Gmail may already have accepted
+// the email, so it is not sent again.
+model EmailLog {
+  id        String      @id @default(cuid())
+  createdAt DateTime    @default(now())
+  key       String      @unique
+  status    EmailStatus @default(SENDING)
+}

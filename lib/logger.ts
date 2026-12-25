@@ -4,7 +4,7 @@ const events = {
   cart_failed: "A cart operation failed.",
   admin_login_failed: "Admin sign-in failed.",
   notification_failed: "The owner notification could not be sent.",
-  notification_disabled: "Owner email notifications are not configured.",
+  email_disabled: "Shop emails are not configured, so none are sent.",
   sitemap_failed: "The sitemap could not be loaded.",
   upload_failed: "An image upload failed.",
   upload_cleanup_failed: "An uploaded image needs manual reconciliation.",

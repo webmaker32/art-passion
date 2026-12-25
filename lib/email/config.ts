@@ -1,33 +1,41 @@
+import { z } from "zod";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
-export type OwnerEmailConfig = {
-  apiKey: string;
-  to: string;
-  from: string;
+export type MailAccount = {
+  /** The shop's Gmail address. Every email is sent from it. */
+  user: string;
+  appPassword: string;
 };
 
 let missingConfigWarned = false;
 
 /**
- * Every owner email setting is optional. When one is missing the shop keeps
- * working normally: the notification is skipped and a single warning is logged.
+ * The Gmail settings are optional. When one is missing the shop keeps working
+ * normally: emails are skipped and a single warning is logged.
  */
-export function getOwnerEmailConfig(): OwnerEmailConfig | null {
-  const apiKey = env.RESEND_API_KEY?.trim();
-  const to = env.ORDER_NOTIFY_EMAIL?.trim();
-  const from = env.EMAIL_FROM?.trim();
+export function getMailAccount(): MailAccount | null {
+  const user = env.GMAIL_USER?.trim();
+  // Google shows the app password in groups of four; the spaces are not part
+  // of it.
+  const appPassword = env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
 
-  if (!apiKey || !to || !from) {
-    warnOwnerEmailDisabled();
+  if (!user || !appPassword) {
+    if (!missingConfigWarned) {
+      missingConfigWarned = true;
+      logger.warn("email_disabled");
+    }
     return null;
   }
-
-  return { apiKey, to, from };
+  return { user, appPassword };
 }
 
-export function warnOwnerEmailDisabled(): void {
-  if (missingConfigWarned) return;
-  missingConfigWarned = true;
-  logger.warn("notification_disabled");
+/**
+ * Where order and custom request notifications go. Gmail refuses anything but
+ * one plain address, so a mistyped value falls back to the shop's own inbox
+ * instead of losing every notification.
+ */
+export function getOwnerEmailAddress(account: MailAccount): string {
+  const address = z.email().safeParse(env.ORDER_NOTIFY_EMAIL?.trim());
+  return address.success ? address.data : account.user;
 }
