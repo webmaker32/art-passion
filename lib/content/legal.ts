@@ -7,17 +7,17 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "24 December 2026";
-export const legalLastUpdatedIso = "2026-12-24";
+export const legalLastUpdated = "28 December 2026";
+export const legalLastUpdatedIso = "2026-12-28";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-// Re-approved by the owner on 23 December 2026, including the customer
+// Re-approved by the owner on 28 December 2026, including the customer
 // account wording (account data, login cookie, Google login), account deletion
-// from My account, visitor statistics, Customise choices and custom order
-// details. Set back to false if the policy text changes.
+// from My account, visitor statistics, Customise choices, custom order
+// details and the emails the shop sends. Set back to false if the policy text changes.
 export const ownerApprovedPolicyText = true;
 
 /**
@@ -185,6 +185,9 @@ export function privacyPolicySections(): PolicySection[] {
           "When you send a custom order request, we also collect what you tell us about it: product type, theme, idea, quantity, colours, size, items inside, any name or message, date, budget, notes and up to 3 photos. You can choose a child's age range so we can make the item suitable. We do not ask for a date of birth. Hidden details in photos, such as location, are removed when they are saved.",
         ),
         p(
+          "With a custom order request, we also save your name, phone number, email address, if you gave one, the shop product you want to start from, if any, whether you want gift wrapping, and any gift message.",
+        ),
+        p(
           "When you message us on WhatsApp or by email, we keep the messages and anything you attach.",
         ),
         p(
@@ -208,6 +211,7 @@ export function privacyPolicySections(): PolicySection[] {
           "confirm your payment and process your order;",
           "pack and deliver your parcel, show its tracking details on the Track order page and, if you like, send them to you on WhatsApp;",
           "send you a photo of your item before dispatch, and reply to your questions, exchange requests and custom requests;",
+          "send you emails about your order, custom request or account;",
           "keep a record of sales for accounts and tax.",
         ]),
         p("We do not send advertising or newsletters unless you ask us to."),

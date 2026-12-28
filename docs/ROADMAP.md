@@ -134,6 +134,6 @@ Plan (agreed with the owner):
 - Migration 20261225133210_add_email_log only adds to the database. Applied to "local" only, NOT to live.
 - Checks: lint (1 old warning), typecheck, all 1,560 tests and build pass.
 - Still to do, in this order:
-  - Owner: set GMAIL_USER and GMAIL_APP_PASSWORD on Vercel, and OK the one new privacy line.
+  - Owner: set GMAIL_USER and GMAIL_APP_PASSWORD on Vercel. (The owner approved the new privacy wording on 28 December 2026; the policy date is updated.)
   - Apply the migration to live. This must happen before the push.
   - Push, then the owner tests by hand on the live site: order email, custom request email and password reset.
