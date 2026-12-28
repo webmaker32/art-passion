@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { logIn } from "@/actions/customer-auth";
@@ -12,7 +13,14 @@ import {
 import { useAuthSubmit } from "@/components/account/use-auth-submit";
 import { logInSchema, type LogInInput } from "@/lib/customer-schema";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({
+  next,
+  showForgotLink,
+}: {
+  next: string;
+  /** False while the shop cannot email customers a reset link. */
+  showForgotLink: boolean;
+}) {
   const {
     register,
     handleSubmit,
@@ -49,6 +57,16 @@ export function LoginForm({ next }: { next: string }) {
         error={errors.password?.message}
         id="login-password"
         label="Password"
+        labelAside={
+          showForgotLink ? (
+            <Link
+              className="text-brand dark:text-gold-light hover-fine:hover:underline focus-visible:outline-ring -mt-4 -mb-2 inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </Link>
+          ) : undefined
+        }
         {...register("password")}
       />
       {alert ? <FormAlert tone={alert.tone}>{alert.message}</FormAlert> : null}

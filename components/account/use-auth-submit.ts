@@ -6,7 +6,11 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { waitMessage } from "@/components/account/auth-fields";
 import type { CustomerAuthResult } from "@/actions/customer-auth";
 
-export type AuthAlert = { tone: "error" | "warning"; message: string } | null;
+export type AuthAlert = {
+  tone: "error" | "warning";
+  message: string;
+  linkExpired?: boolean;
+} | null;
 
 /**
  * Runs a customer auth action: shows field errors inline, a form-level
@@ -42,7 +46,11 @@ export function useAuthSubmit<Values extends FieldValues>(
         }
         // Field errors already say what to fix; only show a banner otherwise.
         if (fieldErrors.length === 0) {
-          setAlert({ tone: "error", message: result.message });
+          setAlert({
+            tone: "error",
+            message: result.message,
+            linkExpired: result.linkExpired,
+          });
         }
       } catch (error) {
         unstable_rethrow(error);

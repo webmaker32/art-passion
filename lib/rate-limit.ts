@@ -20,6 +20,12 @@ export const rateLimitPolicies = {
   trackOrder: { limit: 10, orderLimit: 5, windowMs: 900_000 },
   customerLogin: { limit: 5, windowMs: 900_000 },
   customerSignup: { limit: 5, windowMs: 3_600_000 },
+  // Asking for a reset link. Many phones in Pakistan share one mobile
+  // connection, so the connection gets a larger budget than the address.
+  passwordReset: { limit: 10, emailLimit: 3, windowMs: 3_600_000 },
+  // Saving the new password. Its own budget, so asking for a link does not use
+  // up the tries needed to finish.
+  passwordResetSubmit: { limit: 10, windowMs: 3_600_000 },
   // Starting and finishing "Continue with Google" each count once.
   googleLogin: { limit: 20, windowMs: 900_000 },
 } as const;
@@ -28,6 +34,7 @@ export const rateLimitPolicies = {
 const emailKeyedPolicies = new Set<RateLimitPolicy>([
   "adminLogin",
   "customerLogin",
+  "passwordReset",
 ]);
 export type RateLimitPolicy = keyof typeof rateLimitPolicies;
 export type RateLimitResult = {
@@ -130,11 +137,14 @@ export async function consumeRateLimit(
   options: { requestHeaders?: Headers; email?: string; peek?: boolean } = {},
 ): Promise<RateLimitResult> {
   const requestHeaders = options.requestHeaders ?? await headers();
-  const identities = [`ip:${rateLimitIp(requestHeaders)}`];
-  if (emailKeyedPolicies.has(policy) && options.email) identities.push(`email:${options.email.trim().toLowerCase()}`);
-  const results = await Promise.all(identities.map((identity) => {
+  const settings: { limit: number; emailLimit?: number } = rateLimitPolicies[policy];
+  const identities: Array<[string, number]> = [[`ip:${rateLimitIp(requestHeaders)}`, settings.limit]];
+  if (emailKeyedPolicies.has(policy) && options.email) {
+    identities.push([`email:${options.email.trim().toLowerCase()}`, settings.emailLimit ?? settings.limit]);
+  }
+  const results = await Promise.all(identities.map(([identity, limit]) => {
     const key = `${policy}:${createHash("sha256").update(identity).digest("hex")}`;
-    return checkKey(policy, key, options.peek ?? false);
+    return checkKey(policy, key, options.peek ?? false, limit);
   }));
   const blocked = results.filter((entry) => !entry.allowed);
   return (blocked.length ? blocked : results).reduce((a, b) =>

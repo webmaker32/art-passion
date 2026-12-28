@@ -29,6 +29,8 @@ const QUIET_PREFIXES = [
   "/admin",
   "/login",
   "/signup",
+  "/forgot-password",
+  "/reset-password",
   "/checkout",
   "/order",
   "/account",

@@ -5,6 +5,7 @@ import { FormAlert } from "@/components/account/auth-fields";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
 import { GoogleSignIn } from "@/components/account/google-sign-in";
 import { LoginForm } from "@/components/account/login-form";
+import { canEmailCustomers } from "@/lib/email/customer-email";
 import { getCurrentCustomer, safeNextPath } from "@/lib/customer-auth";
 import {
   googleErrorMessage,
@@ -97,7 +98,7 @@ function LoginView({
       title="Welcome back"
       welcome="Log in to see your orders and check out faster with your saved details."
     >
-      <LoginForm next={nextPath} />
+      <LoginForm next={nextPath} showForgotLink={canEmailCustomers()} />
       {isGoogleLoginEnabled() ? (
         <div className="mt-6">
           <GoogleSignIn next={nextPath} />

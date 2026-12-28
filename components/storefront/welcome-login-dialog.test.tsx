@@ -115,6 +115,8 @@ describe("WelcomeLoginDialog", () => {
     "/admin/orders",
     "/login",
     "/signup",
+    "/forgot-password",
+    "/reset-password",
     "/checkout",
     "/order/AP-2026-0001",
     "/account",

@@ -64,7 +64,7 @@ describe("safeNextPath", () => {
       "/admin",
       "/admin/orders",
       "/login",
-      "/signup?next=/cart",
+      "/reset-password?token=x",
       undefined,
       42,
     ]) {
@@ -96,7 +96,7 @@ describe("getCurrentCustomer", () => {
     expect(db.customer.findUnique).not.toHaveBeenCalled();
   });
 
-  it("returns null when the session version is old (logged out or password changed)", async () => {
+  it("returns null when the session version is old (logged out or reset)", async () => {
     sessionMock.mockResolvedValue({ customerId: "cust_1", sessionVersion: 1, expiresAt: 0 });
     db.customer.findUnique.mockResolvedValue({ ...profile, sessionVersion: 2 });
     expect(await getCurrentCustomer()).toBeNull();

@@ -53,6 +53,27 @@ describe("consumeRateLimit (in-memory fallback without Upstash env)", () => {
     ).toBe(false);
   });
 
+  it("allows 3 reset links an hour per email, even from new connections", async () => {
+    const ask = (last: number) =>
+      consumeRateLimit("passwordReset", { requestHeaders: headersFor(`198.51.100.${last}`), email: "Reset-Me@example.com" });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      expect((await ask(20 + attempt)).allowed).toBe(true);
+    }
+    const blocked = await ask(97);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(3500);
+  });
+
+  it("allows 10 reset links an hour from one shared connection", async () => {
+    const requestHeaders = headersFor("203.0.113.200");
+    for (let person = 0; person < 10; person++) {
+      expect((await consumeRateLimit("passwordReset", { requestHeaders, email: `person${person}@example.com` })).allowed).toBe(true);
+    }
+    expect((await consumeRateLimit("passwordReset", { requestHeaders, email: "person11@example.com" })).allowed).toBe(false);
+    // Someone who already has a link can still save their new password.
+    expect((await consumeRateLimit("passwordResetSubmit", { requestHeaders })).allowed).toBe(true);
+  });
+
   it("keeps customer and admin login budgets apart", async () => {
     const email = "both@example.com";
     for (let attempt = 0; attempt < 5; attempt++) {

@@ -146,11 +146,18 @@ export async function setCustomerPassword(
     }
 
     const passwordHash = await hashCustomerPassword(parsed.data.newPassword);
-    const updated = await prisma.customer.update({
-      where: { id: customer.id },
-      data: { passwordHash, sessionVersion: { increment: 1 } },
-      select: { id: true, sessionVersion: true },
-    });
+    const [updated] = await prisma.$transaction([
+      prisma.customer.update({
+        where: { id: customer.id },
+        data: { passwordHash, sessionVersion: { increment: 1 } },
+        select: { id: true, sessionVersion: true },
+      }),
+      // A reset link that was already emailed must not undo this change.
+      prisma.customerPasswordReset.updateMany({
+        where: { customerId: customer.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ]);
     // Keep this device logged in with the new session version.
     await setCustomerSessionCookie(updated.id, updated.sessionVersion);
     revalidatePath("/account");

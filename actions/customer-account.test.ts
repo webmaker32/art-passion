@@ -14,7 +14,8 @@ const m = vi.hoisted(() => ({
   unlinkOrders: vi.fn((args: unknown) => ({ op: "unlinkOrders", args })),
   deleteResets: vi.fn((args: unknown) => ({ op: "deleteResets", args })),
   deleteCustomer: vi.fn((args: unknown) => ({ op: "deleteCustomer", args })),
-  transaction: vi.fn(async (ops: unknown[]) => ops),
+  closeResets: vi.fn((args: unknown) => ({ op: "closeResets", args })),
+  transaction: vi.fn(async (ops: unknown[]) => Promise.all(ops)),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -27,7 +28,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     customer: { findUnique: m.findUnique, update: m.update, deleteMany: m.deleteCustomer },
     order: { updateMany: m.unlinkOrders },
-    customerPasswordReset: { deleteMany: m.deleteResets },
+    customerPasswordReset: { deleteMany: m.deleteResets, updateMany: m.closeResets },
     $transaction: m.transaction,
   },
 }));
@@ -65,6 +66,11 @@ describe("setCustomerPassword", () => {
     const data = m.update.mock.calls[0]?.[0].data;
     expect(await bcrypt.compare("brand new pass", data.passwordHash)).toBe(true);
     expect(data.sessionVersion).toEqual({ increment: 1 });
+    // An emailed reset link stops working once the password changes.
+    expect(m.closeResets).toHaveBeenCalledWith({
+      where: { customerId: "cust_1", usedAt: null },
+      data: { usedAt: expect.any(Date) },
+    });
     // This device stays logged in with the new version.
     expect(m.setCookie).toHaveBeenCalledWith("cust_1", 5);
   });
