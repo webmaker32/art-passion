@@ -131,9 +131,9 @@ Plan (agreed with the owner):
   - Shop emails go through the shop's Gmail instead of Resend (d7f647c). Replying to an owner email goes to the customer. A new EmailLog table stops the same email going twice.
   - Password reset by email is back (29e6cc5): the link lasts 1 hour and works once; limits are 3 an hour per email and 10 an hour per connection.
   - Customers get an order confirmation or "custom request received" email with the shop's email and WhatsApp (022c016). Skipped when no email is given.
-- Migration 20261225133210_add_email_log only adds to the database. Applied to "local" only, NOT to live.
+- Migration 20261225133210_add_email_log only adds to the database. Applied to "local" and, on 28 December 2026, to live. Live backup from just before: Neon branch production-backup-2026-12-28.
 - Checks: lint (1 old warning), typecheck, all 1,560 tests and build pass.
 - Still to do, in this order:
   - Owner: set GMAIL_USER and GMAIL_APP_PASSWORD on Vercel. (The owner approved the new privacy wording on 28 December 2026; the policy date is updated.)
-  - Apply the migration to live. This must happen before the push.
+  - Done: the migration is applied to live, so the push can follow.
   - Push, then the owner tests by hand on the live site: order email, custom request email and password reset.
