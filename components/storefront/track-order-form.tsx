@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 import { PackageSearch } from "lucide-react";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { CustomisationList } from "@/components/storefront/customisation-list";
@@ -34,6 +34,20 @@ const statusMeanings = [
   { label: "Cancelled", tone: "text-status-cancelled", text: "This order was cancelled." },
 ] as const;
 
+/**
+ * The order number after "#" in the link from the confirmation email. It stays
+ * in the browser: nothing is looked up until the phone number is added too.
+ */
+function readLinkedOrderNumber(): string {
+  const value = window.location.hash.slice(1).toUpperCase();
+  return /^AP-\d{4}-\d{4,10}$/.test(value) ? value : "";
+}
+
+function subscribeToHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
 export function TrackOrderForm({
   whatsappNumber,
   contactEmail,
@@ -42,7 +56,14 @@ export function TrackOrderForm({
   contactEmail: string;
 }) {
   const [order, setOrder] = useState<TrackedOrder | null>(null);
-  const [typedOrderNumber, setTypedOrderNumber] = useState("");
+  const linkedOrderNumber = useSyncExternalStore(
+    subscribeToHash,
+    readLinkedOrderNumber,
+    () => "",
+  );
+  // Null until the customer types, so a linked number shows but can be changed.
+  const [editedOrderNumber, setEditedOrderNumber] = useState<string | null>(null);
+  const typedOrderNumber = editedOrderNumber ?? linkedOrderNumber;
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   // Unique per instance: Next can keep a hidden copy of this page mounted.
@@ -121,7 +142,7 @@ export function TrackOrderForm({
                   autoComplete="off"
                   placeholder="AP-2026-0001"
                   value={typedOrderNumber}
-                  onChange={(event) => setTypedOrderNumber(event.target.value)}
+                  onChange={(event) => setEditedOrderNumber(event.target.value)}
                   aria-describedby={`${ids.numberHint} ${ids.help} ${ids.message}`}
                   className="min-h-12"
                 />
@@ -129,7 +150,7 @@ export function TrackOrderForm({
                   id={ids.numberHint}
                   className="text-muted-foreground text-xs"
                 >
-                  From your order confirmation page.
+                  From your order confirmation page or email.
                 </p>
               </div>
               <div className="space-y-2">
@@ -273,7 +294,8 @@ export function TrackOrderForm({
               </h2>
               <p className="text-muted-foreground text-sm leading-6">
                 It is shown on the order confirmation page right after checkout.
-                It looks like AP-2026-0001. Keep it handy to track your order here.
+                It is also in your confirmation email, if you gave an email
+                address. It looks like AP-2026-0001. Keep it handy to track your order here.
               </p>
             </div>
             <ContactHelp

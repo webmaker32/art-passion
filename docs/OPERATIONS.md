@@ -78,7 +78,7 @@ Optional: `CUSTOMER_SESSION_DAYS` (1 to 400) sets how long a customer login last
 
 Needed before launch (the shop runs without them, but with a gap):
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: without them, rate limits only count per server instance.
-- `GMAIL_USER`, `GMAIL_APP_PASSWORD`: the shop's Gmail address and an app password made for it (Google Account, 2-Step Verification must be on). Without both, no emails are sent. A free Gmail account can send about 500 emails a day. `ORDER_NOTIFY_EMAIL` is optional: one plain address for new order and custom request emails; not set means `GMAIL_USER`. Check the setup with `pnpm email:test-owner`, which sends one real test email.
+- `GMAIL_USER`, `GMAIL_APP_PASSWORD`: the shop's Gmail address and an app password made for it (Google Account, 2-Step Verification must be on). Without both, no emails are sent. A free Gmail account can send about 500 emails a day. Customer confirmation emails stop at 200 a day (and 5 an hour to one address; exact only with Upstash, otherwise each server counts on its own), so owner emails and reset links still go out; orders and requests are saved either way. `ORDER_NOTIFY_EMAIL` is optional: one plain address for new order and custom request emails; not set means `GMAIL_USER`. Check the setup with `pnpm email:test-owner`, which sends one real test email.
 - `EASYPAISA_ACCOUNT_NAME`, `EASYPAISA_NUMBER`: without them, customers are told to message for payment details.
 - `CONTACT_EMAIL`, `SHOP_CITY`, `INSTAGRAM_URL`, `FACEBOOK_URL`: shown on the storefront.
 

@@ -26,6 +26,11 @@ export const rateLimitPolicies = {
   // Saving the new password. Its own budget, so asking for a link does not use
   // up the tries needed to finish.
   passwordResetSubmit: { limit: 10, windowMs: 3_600_000 },
+  // Confirmation emails go to an address nobody has checked, so one address and
+  // the whole shop each have a limit. The daily limit leaves room, out of the
+  // roughly 500 emails a day Gmail allows, for owner alerts and reset links.
+  customerEmail: { limit: 5, windowMs: 3_600_000 },
+  customerEmailDaily: { limit: 200, windowMs: 86_400_000 },
   // Starting and finishing "Continue with Google" each count once.
   googleLogin: { limit: 20, windowMs: 900_000 },
 } as const;
@@ -130,6 +135,16 @@ export async function consumeTrackOrderRateLimit(requestHeaders: Headers, orderN
   const blocked = results.filter((entry) => !entry.allowed);
   return (blocked.length ? blocked : results).reduce((a, b) =>
     blocked.length ? (a.retryAfterSeconds >= b.retryAfterSeconds ? a : b) : (a.remaining <= b.remaining ? a : b));
+}
+
+/** True when one more confirmation email may go to this address. Keys are hashed. */
+export async function allowCustomerEmail(email: string): Promise<boolean> {
+  const key = (policy: RateLimitPolicy, identity: string) =>
+    `${policy}:${createHash("sha256").update(identity).digest("hex")}`;
+  const address = `email:${email.trim().toLowerCase()}`;
+  // The address first, so repeats to one address do not use up the shop's day.
+  if (!(await checkKey("customerEmail", key("customerEmail", address), false)).allowed) return false;
+  return (await checkKey("customerEmailDaily", key("customerEmailDaily", "shop"), false)).allowed;
 }
 
 export async function consumeRateLimit(

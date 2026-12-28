@@ -28,7 +28,7 @@ export async function sendOwnerNewOrderEmail(
   }
 
   try {
-    const order = await loadOwnerEmailOrder(orderNumber);
+    const order = await loadEmailOrder(orderNumber);
     if (!order) {
       logger.warn("notification_failed");
       return { status: "failed" };
@@ -56,10 +56,10 @@ export async function sendOwnerNewOrderEmail(
 }
 
 /**
- * Reads only what the email shows. The access token hash is never selected and
+ * Reads only what the owner and customer emails show. The access token hash is never selected and
  * never logged.
  */
-async function loadOwnerEmailOrder(orderNumber: string): Promise<OwnerEmailOrder | null> {
+export async function loadEmailOrder(orderNumber: string): Promise<OwnerEmailOrder | null> {
   return prisma.order.findUnique({
     where: { orderNumber },
     select: {

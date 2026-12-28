@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   notify: vi.fn(),
   revalidatePath: vi.fn(),
   loggerError: vi.fn(),
+  notifyCustomer: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -22,6 +23,9 @@ vi.mock("@/lib/custom-requests", () => ({
 }));
 vi.mock("@/lib/email/send-owner-custom-request", () => ({
   notifyOwnerOfCustomRequest: mocks.notify,
+}));
+vi.mock("@/lib/email/notify-customer", () => ({
+  notifyCustomerOfCustomRequest: mocks.notifyCustomer,
 }));
 vi.mock("@/lib/logger", () => ({
   logger: { error: mocks.loggerError, warn: vi.fn(), info: vi.fn() },
@@ -77,6 +81,8 @@ describe("submitCustomRequest", () => {
     expect(saved).not.toHaveProperty("honeypot");
     expect(saved).not.toHaveProperty("idempotencyKey");
     expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyCustomer).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyCustomer).toHaveBeenCalledWith("req-1");
     expect(mocks.notify).toHaveBeenCalledWith("req-1", 0);
   });
 
@@ -107,6 +113,7 @@ describe("submitCustomRequest", () => {
       uploadToken: null,
     });
     expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.notifyCustomer).not.toHaveBeenCalled();
   });
 
   it("stops at the rate limit before validating or saving", async () => {
@@ -150,6 +157,7 @@ describe("submitCustomRequest", () => {
       fieldErrors: { baseProductSlug: expect.stringContaining("no longer") },
     });
     expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.notifyCustomer).not.toHaveBeenCalled();
   });
 
   it("logs a fixed message and never echoes details when saving fails", async () => {
@@ -164,5 +172,6 @@ describe("submitCustomRequest", () => {
     });
     expect(mocks.loggerError).toHaveBeenCalledWith("custom_request_failed");
     expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.notifyCustomer).not.toHaveBeenCalled();
   });
 });

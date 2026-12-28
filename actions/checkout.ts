@@ -9,6 +9,7 @@ import {
 } from "@/lib/cart";
 import { getCurrentCustomer } from "@/lib/customer-auth";
 import { setLastOrderCookie, setOrderAccessCookie } from "@/lib/order-access";
+import { notifyCustomerOfNewOrder } from "@/lib/email/notify-customer";
 import { notifyOwnerOfNewOrder } from "@/lib/email/notify-owner";
 import { createOrderFromCart, findOrderByIdempotencyKey } from "@/lib/orders";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -113,11 +114,16 @@ export async function processCheckout(
     revalidatePath("/cart");
     revalidatePath("/");
     // Only reached for a freshly created order: duplicate submissions, rejected
-    // carts and failed checkouts return above, so the owner is emailed once.
+    // carts and failed checkouts return above, so each email is sent once.
     try {
       notifyOwnerOfNewOrder(result.orderNumber);
     } catch {
       logger.warn("notification_failed");
+    }
+    try {
+      notifyCustomerOfNewOrder(result.orderNumber);
+    } catch {
+      logger.warn("customer_email_failed");
     }
     return {
       success: true,

@@ -6,6 +6,7 @@ import { MAX_CUSTOM_REQUEST_IMAGES } from "@/lib/custom-request-images";
 import { customRequestSchema } from "@/lib/custom-request-schema";
 import { createCustomRequestUploadToken } from "@/lib/custom-request-upload-token";
 import { createCustomRequest } from "@/lib/custom-requests";
+import { notifyCustomerOfCustomRequest } from "@/lib/email/notify-customer";
 import { notifyOwnerOfCustomRequest } from "@/lib/email/send-owner-custom-request";
 import { logger } from "@/lib/logger";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -88,6 +89,7 @@ export async function submitCustomRequest(
       revalidatePath("/admin/requests");
       const photos = photosChosenSchema.safeParse(photosChosen);
       notifyOwnerOfCustomRequest(result.id, photos.success ? photos.data : 0);
+      notifyCustomerOfCustomRequest(result.id);
       return {
         success: true,
         reference: result.reference,

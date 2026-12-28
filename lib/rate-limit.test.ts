@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { consumeRateLimit, consumeTrackOrderRateLimit, rateLimitIp, resetRateLimit } from "@/lib/rate-limit";
+import { allowCustomerEmail, consumeRateLimit, consumeTrackOrderRateLimit, rateLimitIp, resetRateLimit } from "@/lib/rate-limit";
 
 function headersFor(ip: string): Headers {
   return new Headers({ "x-forwarded-for": `${ip}, 10.0.0.1` });
@@ -10,6 +10,20 @@ function headersFor(ip: string): Headers {
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+describe("allowCustomerEmail", () => {
+  it("allows 5 an hour to one address and 200 a day for the shop", async () => {
+    for (let sent = 0; sent < 5; sent++) {
+      expect(await allowCustomerEmail("Same@example.com")).toBe(true);
+    }
+    expect(await allowCustomerEmail("same@example.com ")).toBe(false);
+    // The refused one did not use up the shop's day: 195 are left.
+    for (let sent = 0; sent < 195; sent++) {
+      expect(await allowCustomerEmail(`person${sent}@example.com`)).toBe(true);
+    }
+    expect(await allowCustomerEmail("one-more@example.com")).toBe(false);
+  });
 });
 
 describe("consumeRateLimit (in-memory fallback without Upstash env)", () => {

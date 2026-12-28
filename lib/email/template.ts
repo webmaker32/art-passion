@@ -45,7 +45,7 @@ export const OWNER_EMAIL_REMINDER =
   "Check Easypaisa for the payment, then mark the order paid in admin.";
 
 /** Rupees use a plain space so the subject matches "New order AP-2026-0001, Rs 4,250". */
-function rupees(value: number): string {
+export function rupees(value: number): string {
   return formatPrice(value).replace(/\u00a0/g, " ");
 }
 

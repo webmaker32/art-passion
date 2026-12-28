@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const {
   notifyMock,
+  notifyCustomerMock,
   createOrderMock,
   findOrderMock,
   clearCartMock,
@@ -14,6 +15,7 @@ const {
   customerMock: vi.fn(async (): Promise<{ id: string } | null> => null),
   lastOrderMock: vi.fn(async () => {}),
   notifyMock: vi.fn(),
+  notifyCustomerMock: vi.fn(),
   createOrderMock: vi.fn(),
   findOrderMock: vi.fn(),
   clearCartMock: vi.fn(),
@@ -43,6 +45,9 @@ vi.mock("@/lib/orders", () => ({
 vi.mock("@/lib/email/notify-owner", () => ({
   notifyOwnerOfNewOrder: notifyMock,
 }));
+vi.mock("@/lib/email/notify-customer", () => ({
+  notifyCustomerOfNewOrder: notifyCustomerMock,
+}));
 vi.mock("@/lib/customer-auth", () => ({ getCurrentCustomer: customerMock }));
 
 import { processCheckout } from "@/actions/checkout";
@@ -66,6 +71,7 @@ describe("processCheckout owner notification", () => {
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     notifyMock.mockReset();
+    notifyCustomerMock.mockReset();
     limitMock.mockClear();
     limitMock.mockResolvedValue({
       allowed: true,
@@ -92,6 +98,8 @@ describe("processCheckout owner notification", () => {
     expect(result.success).toBe(true);
     expect(notifyMock).toHaveBeenCalledTimes(1);
     expect(notifyMock).toHaveBeenCalledWith("AP-2026-0001");
+    expect(notifyCustomerMock).toHaveBeenCalledTimes(1);
+    expect(notifyCustomerMock).toHaveBeenCalledWith("AP-2026-0001");
   });
 
   it("remembers the new order so a refreshed /checkout opens it, not the cart", async () => {
@@ -117,6 +125,7 @@ describe("processCheckout owner notification", () => {
 
     expect(result.success).toBe(false);
     expect(notifyMock).not.toHaveBeenCalled();
+    expect(notifyCustomerMock).not.toHaveBeenCalled();
   });
 
   it("does not notify for a rejected checkout", async () => {
@@ -126,6 +135,7 @@ describe("processCheckout owner notification", () => {
 
     expect(result.success).toBe(false);
     expect(notifyMock).not.toHaveBeenCalled();
+    expect(notifyCustomerMock).not.toHaveBeenCalled();
   });
 
   it("shows a clear stock message and keeps the cart when stock runs out", async () => {
@@ -153,6 +163,7 @@ describe("processCheckout owner notification", () => {
     expect(createOrderMock).not.toHaveBeenCalled();
     expect(clearCartMock).not.toHaveBeenCalled();
     expect(notifyMock).not.toHaveBeenCalled();
+    expect(notifyCustomerMock).not.toHaveBeenCalled();
   });
 
   it("does not notify when the form is invalid", async () => {
@@ -161,6 +172,7 @@ describe("processCheckout owner notification", () => {
     expect(result.success).toBe(false);
     expect(createOrderMock).not.toHaveBeenCalled();
     expect(notifyMock).not.toHaveBeenCalled();
+    expect(notifyCustomerMock).not.toHaveBeenCalled();
   });
 
   it("still succeeds when scheduling the notification throws", async () => {
@@ -168,6 +180,9 @@ describe("processCheckout owner notification", () => {
       status: "created",
       orderNumber: "AP-2026-0001",
       accessToken: "plain-token",
+    });
+    notifyCustomerMock.mockImplementation(() => {
+      throw new Error("email broke");
     });
     notifyMock.mockImplementation(() => {
       throw new Error("email scheduling exploded");

@@ -101,7 +101,7 @@ describe("ids stay unique when a page is kept mounted twice", () => {
     expect(fields).toHaveLength(2);
     expect(fields[0].id).not.toBe(fields[1].id);
     expect(fields[0]).toHaveAccessibleDescription(
-      /From your order confirmation page/,
+      /From your order confirmation page or email/,
     );
     const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
     expect(new Set(ids).size).toBe(ids.length);
