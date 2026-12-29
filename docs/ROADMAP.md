@@ -94,7 +94,7 @@ Plan (agreed with the owner):
   - Resend domain (as of 21 December 2026): emails sent from onboarding@resend.dev, so only the Resend account owner received them, and customer emails needed a verified domain. Update 28 December 2026: the live code uses the shop's Gmail instead, so no verified domain is needed (After launch item 9; no real email from the live shop confirmed yet).
   - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026).
   - Forgot password was removed completely on 21 December 2026 at the owner's request (pages /forgot-password and /reset-password, reset actions, reset emails and their rate limit). The CustomerPasswordReset table was left in place. Update 28 December 2026: forgot password is built again, uses the shop's Gmail and is live (no real reset email from the live shop confirmed yet).
-  - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
+  - Continue with Google: Google project and consent screen made; the button is on the live site since 29 December 2026, on art-passion.vercel.app. Google branding verification is still open.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).
 
@@ -142,10 +142,10 @@ Plan (agreed with the owner):
 - Google rejected the branding check because the privacy policy did not say clearly enough what the shop does with Google user data.
 - Privacy policy: new "Google user data" section. Home page: new section "About Art Passion and your details". The owner approved the wording on 29 December 2026.
 - Footer credit "Designed & developed by Web Maker" added (32a113b).
-- No migration and no new Vercel setting. All of this is on this computer only, not pushed yet.
+- No migration and no new Vercel setting. Pushed (32a113b, eded95e) and live since 29 December 2026.
 - Still to do, in this order:
-  - Push after the owner says yes.
-  - Check /privacy-policy and the home page on the live site.
+  - Done: pushed, and /privacy-policy, the home page and the footer checked on the live site.
+  - Done: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set on Vercel. The button shows on live and Google accepts the return address. A full Google login on live was not tested (owner chose to skip it).
   - Owner: ask Google to verify again.
 - The policy makes promises that no code does. Do these by hand:
   - Delete orders and accepted custom requests after 6 months.
