@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/format";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import { isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { formatWhatsAppDisplay } from "@/lib/whatsapp";
 
@@ -7,16 +8,16 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "28 December 2026";
-export const legalLastUpdatedIso = "2026-12-28";
+export const legalLastUpdated = "29 December 2026";
+export const legalLastUpdatedIso = "2026-12-29";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-// Re-approved by the owner on 28 December 2026, including the customer
-// account wording (account data, login cookie, Google login), account deletion
-// from My account, visitor statistics, Customise choices, custom order
+// Re-approved by the owner on 29 December 2026, including the Google user data
+// section, the customer account wording (account data, login cookie, Google
+// login), account deletion from My account, visitor statistics, Customise choices, custom order
 // details and the emails the shop sends. Set back to false if the policy text changes.
 export const ownerApprovedPolicyText = true;
 
@@ -85,8 +86,10 @@ const refundParagraphs = [
 ];
 
 const retentionRules = [
+  "**Accounts:** until you delete your account.",
   "**Orders:** 6 months, for accounts and tax.",
   "**Custom requests we do not accept, and their photos:** up to 12 months. We delete them, photos included, whenever you ask.",
+  "**Custom requests we accept, and their photos:** 6 months, like orders.",
   "**Website error reports:** these are kept for a short time to fix problems. We remove personal details such as names, addresses and gift messages from them.",
 ];
 
@@ -194,12 +197,29 @@ export function privacyPolicySections(): PolicySection[] {
           "If you create an account, we also keep your email address, your saved name, phone number and address, and a scrambled (hashed) copy of your password if you set one. We cannot see your password.",
         ),
         p(
-          "If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password or anything else from your Google account.",
+          'If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password. See "Google user data" below for the details.',
         ),
         {
           type: "note",
           text: "You do not need an account to shop. We never ask for card details, and we never ask for your Easypaisa PIN, password or one-time code. Never share these with anyone.",
         },
+      ],
+    },
+    {
+      id: "google-user-data",
+      heading: "Google user data",
+      blocks: [
+        p(
+          `Art Passion (${getSiteUrl()}) lets you create an account and log in with Continue with Google. This is optional. This section explains how we access, use, store, share and delete the information we get from Google.`,
+        ),
+        list([
+          "**What we access:** your name, your email address and whether Google has verified it, and your Google account number (a unique ID). Google may also include your profile picture and language in what it sends us, but we do not use or save them. We do not ask for access to your Gmail, contacts, calendar, files or anything else in your Google account.",
+          "**How we use it:** to create your Art Passion account, log you in, link Google to an account you already have with the same email address, show your orders, fill in your name and email address in your account and at checkout, process orders you place, send you emails about your order or account, recognise the shop owner's own account, and keep accounts secure. We do not use it for anything else.",
+          "**How we store and protect it:** your name, email address and Google account number are saved in our database. Information travels between your browser and our website over an encrypted (HTTPS) connection, and only the shop owner, the developer who looks after the website, and the services that run our website can access it. We never receive your Google password, and we do not save the access tokens Google sends us.",
+          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to our courier with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
+          "**How long we keep it:** in your account, until you delete it. Orders, custom requests and emails can keep your name and email address for longer, as explained below. Copies in our database backups are removed when those backups are deleted.",
+          "**How to delete it:** choose Delete my account in My account, under Details, or message us and we will delete it for you. This deletes your account, with its saved name, email address and Google account number. Orders and custom requests you sent us keep the name and email address you gave with them. We keep order records for 6 months, and custom requests as described in the section on how long we keep details. Emails already sent stay in our Gmail until we delete them. You can also remove Art Passion's access at any time in your Google Account, at myaccount.google.com/connections. This does not delete your Art Passion account.",
+        ]),
       ],
     },
     {
@@ -212,6 +232,8 @@ export function privacyPolicySections(): PolicySection[] {
           "pack and deliver your parcel, show its tracking details on the Track order page and, if you like, send them to you on WhatsApp;",
           "send you a photo of your item before dispatch, and reply to your questions, exchange requests and custom requests;",
           "send you emails about your order, custom request or account;",
+          "create your account, log you in and show you your orders, if you choose to have an account;",
+          "keep accounts and the website secure;",
           "keep a record of sales for accounts and tax.",
         ]),
         p("We do not send advertising or newsletters unless you ask us to."),
@@ -262,7 +284,9 @@ export function privacyPolicySections(): PolicySection[] {
       id: "changes",
       heading: "Changes to this policy",
       blocks: [
-        p("If this policy changes, we update the date at the top of this page."),
+        p(
+          "If this policy changes, we update the date at the top of this page. If we change how we use Google user data, we will tell customers who log in with Google before the change takes effect.",
+        ),
       ],
     },
   ];

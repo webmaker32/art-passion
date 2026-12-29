@@ -13,7 +13,7 @@
 6. Done: Launch fixes, analytics, Google Search Console (22 December 2026)
 7. PostEx tracking link on orders, gift message at checkout
 8. Craft ideas section
-9. Customer emails, sent through the shop's Gmail (no verified domain needed): built 28 December 2026, not live yet
+9. Customer emails, sent through the shop's Gmail (no verified domain needed): live since 28 December 2026; no real email from the live shop confirmed yet
    - Later, not built: status emails to customers, "Payment received" and "Shipped"
 10. Discount codes and sale pricing
 11. Customer reviews
@@ -57,11 +57,11 @@
 
 Plan (agreed with the owner):
 - a. Data: separate Customer and CustomerPasswordReset tables, Order.customerId (nullable, old orders untouched). Migration created, not applied. New required env CUSTOMER_SESSION_SECRET (32+ chars, also on Vercel).
-- b. Auth: bcrypt passwords, signed httpOnly cookie ap_customer_session (CUSTOMER_SESSION_DAYS, default 400 days; sessionVersion so log out and reset end every copy), rate limits on login, sign-up and reset (reset removed 21 December 2026, built again 28 December 2026, not live yet). Admin login code untouched.
-- c. Pages: /login, /signup, /forgot-password, /reset-password (both removed 21 December 2026, built again 28 December 2026, not live yet), /account (Orders and Details), /account/orders/[orderNumber]. Header account menu.
+- b. Auth: bcrypt passwords, signed httpOnly cookie ap_customer_session (CUSTOMER_SESSION_DAYS, default 400 days; sessionVersion so log out and reset end every copy), rate limits on login, sign-up and reset (reset removed 21 December 2026, built again and live since 28 December 2026). Admin login code untouched.
+- c. Pages: /login, /signup, /forgot-password, /reset-password (both removed 21 December 2026, built again and live since 28 December 2026), /account (Orders and Details), /account/orders/[orderNumber]. Header account menu.
 - d. Checkout: guest checkout unchanged; logged-in checkout prefilled and the order linked to the account.
 - e. Privacy policy: account cookie and account data wording from the owner; ownerApprovedPolicyText back to false until re-approved.
-- History: reset emails first used Resend (removed 21 December 2026). With EMAIL_FROM on onboarding@resend.dev they only reached the Resend account owner, so a verified domain was needed then. Since 28 December 2026 the new code sends them through the shop's Gmail, with no verified domain (not live yet).
+- History: reset emails first used Resend (removed 21 December 2026). With EMAIL_FROM on onboarding@resend.dev they only reached the Resend account owner, so a verified domain was needed then. Since 28 December 2026 the live code sends them through the shop's Gmail, with no verified domain (no real email from the live shop confirmed yet).
 - Progress (2026-12-09): a–e built. Typecheck, lint and 1,112 tests pass. Browser-checked at 375px light and dark: login, sign-up, forgot and reset pages, header Log in icon, guest checkout hint, /account redirect to login. Logged-in account and order pages need the migration applied before they can be checked live. Not committed.
 - f. Continue with Google (2026-12-09): arctic OAuth (PKCE + state), same customer session cookie. Matching verified Google email links to the existing account; an unproven old password is removed on linking. Google-only customers can set a password in My account. Migration 20261209000000_add_customer_google_login (not applied). GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET optional; button hidden without them. Typecheck, lint, 1,158 tests and build pass. Not committed.
 - Committed and pushed in 0b7a1fe (2026-12-15). Account deletion added in the step 4 run below.
@@ -91,9 +91,9 @@ Plan (agreed with the owner):
 - Hosting: Vercel Pro, functions in Singapore (sin1). Environment variables set by the owner (secrets marked Sensitive).
 - Live checks passed: admin locked, noindex on private pages, security headers, no new Sentry errors, missing products return 404. Owner hand tests passed on the live site: sign up, log out and in, forgot password, admin sign-in.
 - Still open:
-  - Resend domain (as of 21 December 2026): emails sent from onboarding@resend.dev, so only the Resend account owner received them, and customer emails needed a verified domain. Update 28 December 2026: the new code uses the shop's Gmail instead, so no verified domain is needed (After launch item 9, not live yet).
+  - Resend domain (as of 21 December 2026): emails sent from onboarding@resend.dev, so only the Resend account owner received them, and customer emails needed a verified domain. Update 28 December 2026: the live code uses the shop's Gmail instead, so no verified domain is needed (After launch item 9; no real email from the live shop confirmed yet).
   - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026).
-  - Forgot password was removed completely on 21 December 2026 at the owner's request (pages /forgot-password and /reset-password, reset actions, reset emails and their rate limit). The CustomerPasswordReset table was left in place. Update 28 December 2026: forgot password is built again and sends through the shop's Gmail (not live yet).
+  - Forgot password was removed completely on 21 December 2026 at the owner's request (pages /forgot-password and /reset-password, reset actions, reset emails and their rate limit). The CustomerPasswordReset table was left in place. Update 28 December 2026: forgot password is built again, uses the shop's Gmail and is live (no real reset email from the live shop confirmed yet).
   - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).
@@ -126,14 +126,29 @@ Plan (agreed with the owner):
 ## Icons, Gmail emails and password reset (2026-12-28)
 
 - Google site name data (WebSite and Organization) added in dddab68, already on GitHub.
-- The four commits below are on master on the owner's computer only: not pushed, not live.
+- The four commits below were pushed on 28 December 2026 and are live. Pages checked on the live site on 29 December 2026.
   - Round AP icons (e9305c5).
   - Shop emails go through the shop's Gmail instead of Resend (d7f647c). Replying to an owner email goes to the customer. A new EmailLog table stops the same email going twice.
   - Password reset by email is back (29e6cc5): the link lasts 1 hour and works once; limits are 3 an hour per email and 10 an hour per connection.
   - Customers get an order confirmation or "custom request received" email with the shop's email and WhatsApp (022c016). Skipped when no email is given.
 - Migration 20261225133210_add_email_log only adds to the database. Applied to "local" and, on 28 December 2026, to live. Live backup from just before: Neon branch production-backup-2026-12-28.
 - Checks: lint (1 old warning), typecheck, all 1,560 tests and build pass.
+- Done: GMAIL_USER and GMAIL_APP_PASSWORD are set on Vercel, the owner approved the new privacy wording (28 December 2026), the migration is applied to live and the work is pushed.
+- Still to do:
+  - Owner: test by hand on the live site: order email, custom request email and password reset. No real email from the live shop is confirmed yet (the live EmailLog table was empty when last checked on 29 December 2026).
+
+## Google branding verification (2026-12-29)
+
+- Google rejected the branding check because the privacy policy did not say clearly enough what the shop does with Google user data.
+- Privacy policy: new "Google user data" section. Home page: new section "About Art Passion and your details". The owner approved the wording on 29 December 2026.
+- Footer credit "Designed & developed by Web Maker" added (32a113b).
+- No migration and no new Vercel setting. All of this is on this computer only, not pushed yet.
 - Still to do, in this order:
-  - Owner: set GMAIL_USER and GMAIL_APP_PASSWORD on Vercel. (The owner approved the new privacy wording on 28 December 2026; the policy date is updated.)
-  - Done: the migration is applied to live, so the push can follow.
-  - Push, then the owner tests by hand on the live site: order email, custom request email and password reset.
+  - Push after the owner says yes.
+  - Check /privacy-policy and the home page on the live site.
+  - Owner: ask Google to verify again.
+- The policy makes promises that no code does. Do these by hand:
+  - Delete orders and accepted custom requests after 6 months.
+  - Delete an account when a customer asks by message.
+  - Tell customers who log in with Google before changing how their data is used.
+- Possible later task: automatic clean-up of old orders and requests.

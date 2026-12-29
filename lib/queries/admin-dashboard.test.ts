@@ -45,6 +45,7 @@ import {
   summarizeRevenueWindows,
   topProductsByUnits,
 } from "@/lib/queries/admin-dashboard";
+import { ownerApprovedPolicyText } from "@/lib/content/legal";
 import type { OrderStatus } from "@/generated/prisma/client";
 
 // 13 Nov 2026, 10:00 in Karachi (UTC+05:00).
@@ -207,8 +208,8 @@ describe("buildLaunchChecklist", () => {
     expect(byId.get("easypaisa")?.done).toBe(false);
     // FAQ and policy copy no longer carry TODO(owner) markers.
     expect(byId.get("content")?.done).toBe(true);
-    // The owner re-approved the policy text on 22 December 2026.
-    expect(byId.get("legal-review")?.done).toBe(true);
+    // Follows the switch in lib/content/legal.ts, whatever its value is now.
+    expect(byId.get("legal-review")?.done).toBe(ownerApprovedPolicyText);
     expect(byId.get("samples")?.done).toBe(false);
 
     expect(

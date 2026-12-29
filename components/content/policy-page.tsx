@@ -46,7 +46,7 @@ export function PolicyBlocks({ blocks }: { blocks: PolicyBlock[] }) {
   return blocks.map((block, index) => {
     if (block.type === "list") {
       return (
-        <ul className="marker:text-gold-text list-disc space-y-2 pl-5" key={index}>
+        <ul className="marker:text-gold-text list-disc space-y-2 pl-5 wrap-anywhere" key={index}>
           {block.items.map((item) => (
             <li className="pl-1" key={item}>
               <PolicyText text={item} />

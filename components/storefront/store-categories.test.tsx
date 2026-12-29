@@ -157,6 +157,21 @@ describe("home page", () => {
     expect(categoryLinks(section)).toEqual(hrefs([...originals, wallArt]));
   });
 
+  it("says what the shop is and why it asks for details, in the first HTML", async () => {
+    const root = await toDom(await Home());
+    const section = root.querySelector(
+      'section[aria-labelledby="about-details-heading"]',
+    )!;
+    expect(section.querySelector("h2")).toHaveTextContent(
+      "About Art Passion and your details",
+    );
+    expect(section).toHaveTextContent(
+      "Art Passion is an online shop for handmade felt play sets, art kits and gifts, made in Pakistan. You can browse, order and track your parcel without an account. If you create one, we use your details to log you in, show the orders you place while logged in, fill in checkout and email you about your orders or account. If you choose Continue with Google, we get only basic details, such as your name and email address, from Google and use them for the same reasons.",
+    );
+    expect(section.querySelector("a")).toHaveAttribute("href", "/privacy-policy");
+    expect(section.querySelector("a")).toHaveTextContent("Read our privacy policy");
+  });
+
   it("uses the current name for the gift sets button", async () => {
     mocks.getAllCategories.mockResolvedValue([
       category("gift-sets", "Gift Boxes"),

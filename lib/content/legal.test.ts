@@ -23,6 +23,7 @@ import {
   privacyPolicySections,
   type PolicySection,
 } from "@/lib/content/legal";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import { formatPrice } from "@/lib/format";
 import { buildLaunchChecklist } from "@/lib/queries/admin-dashboard";
 import { siteConfig } from "@/lib/site-config";
@@ -65,11 +66,11 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (re-approved 28 December 2026)", () => {
-  it("is approved by the owner and dated 28 December 2026", () => {
+describe("owner's final policy document (re-approved 29 December 2026)", () => {
+  it("is approved by the owner and dated 29 December 2026", () => {
     expect(ownerApprovedPolicyText).toBe(true);
-    expect(legalLastUpdated).toBe("28 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-28");
+    expect(legalLastUpdated).toBe("29 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-29");
   });
 
   it("tells shoppers about the visitor statistics", () => {
@@ -86,7 +87,7 @@ describe("owner's final policy document (re-approved 28 December 2026)", () => {
       "If you create an account, we also keep your email address, your saved name, phone number and address, and a scrambled (hashed) copy of your password if you set one. We cannot see your password.",
     );
     expect(privacyText).toContain(
-      "If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password or anything else from your Google account.",
+      'If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password. See "Google user data" below for the details.',
     );
     expect(privacyText).toContain(
       "Google: if you use Continue with Google, Google knows you logged in to our shop, under its own privacy policy.",
@@ -106,6 +107,7 @@ describe("owner's final policy document (re-approved 28 December 2026)", () => {
     expect(privacyPolicySections().map((s) => s.heading)).toEqual([
       "Who we are",
       "What we collect",
+      "Google user data",
       "Why we use it",
       "Who we share it with",
       "Cookies",
@@ -117,6 +119,36 @@ describe("owner's final policy document (re-approved 28 December 2026)", () => {
     expect(privacyPolicyIntro).toBe(
       "This policy explains what information Art Passion collects when you shop with us, why we need it, who sees it and how long we keep it.",
     );
+  });
+
+  it("explains Google user data in the approved words", () => {
+    const section = privacyPolicySections().find((s) => s.id === "google-user-data");
+    expect(section?.blocks).toEqual([
+      {
+        type: "p",
+        text: `Art Passion (${getSiteUrl()}) lets you create an account and log in with Continue with Google. This is optional. This section explains how we access, use, store, share and delete the information we get from Google.`,
+      },
+      {
+        type: "list",
+        items: [
+          "**What we access:** your name, your email address and whether Google has verified it, and your Google account number (a unique ID). Google may also include your profile picture and language in what it sends us, but we do not use or save them. We do not ask for access to your Gmail, contacts, calendar, files or anything else in your Google account.",
+          "**How we use it:** to create your Art Passion account, log you in, link Google to an account you already have with the same email address, show your orders, fill in your name and email address in your account and at checkout, process orders you place, send you emails about your order or account, recognise the shop owner's own account, and keep accounts secure. We do not use it for anything else.",
+          "**How we store and protect it:** your name, email address and Google account number are saved in our database. Information travels between your browser and our website over an encrypted (HTTPS) connection, and only the shop owner, the developer who looks after the website, and the services that run our website can access it. We never receive your Google password, and we do not save the access tokens Google sends us.",
+          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to our courier with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
+          "**How long we keep it:** in your account, until you delete it. Orders, custom requests and emails can keep your name and email address for longer, as explained below. Copies in our database backups are removed when those backups are deleted.",
+          "**How to delete it:** choose Delete my account in My account, under Details, or message us and we will delete it for you. This deletes your account, with its saved name, email address and Google account number. Orders and custom requests you sent us keep the name and email address you gave with them. We keep order records for 6 months, and custom requests as described in the section on how long we keep details. Emails already sent stay in our Gmail until we delete them. You can also remove Art Passion's access at any time in your Google Account, at myaccount.google.com/connections. This does not delete your Art Passion account.",
+        ],
+      },
+    ]);
+  });
+
+  it("covers accounts under why we use details and how long we keep them", () => {
+    expect(privacyText).toContain(
+      "create your account, log you in and show you your orders, if you choose to have an account;",
+    );
+    expect(privacyText).toContain("Accounts: until you delete your account.");
+    expect(privacyText).toContain("keep accounts and the website secure;");
+    expect(privacyText).toContain("Custom requests we accept, and their photos: 6 months, like orders.");
   });
 
   it("uses the exchanges and refunds headings in order", () => {
@@ -143,7 +175,7 @@ describe("owner's final policy document (re-approved 28 December 2026)", () => {
       "Orders: 6 months, for accounts and tax.",
       "Custom requests we do not accept, and their photos: up to 12 months. We delete them, photos included, whenever you ask.",
       "We do not send advertising or newsletters unless you ask us to.",
-      "If this policy changes, we update the date at the top of this page.",
+      "If this policy changes, we update the date at the top of this page. If we change how we use Google user data, we will tell customers who log in with Google before the change takes effect.",
     ]) {
       expect(privacyText).toContain(sentence);
     }

@@ -250,6 +250,36 @@ export default async function Home() {
           </Container>
         </Section>
 
+        {/* What the shop is and why it asks for details (Google asks for this) */}
+        <Section aria-labelledby="about-details-heading" className="lg:py-16">
+          <Container>
+            <div className="mx-auto max-w-2xl text-center">
+              <h2
+                className="font-heading text-foreground text-2xl font-semibold text-balance"
+                id="about-details-heading"
+              >
+                About Art Passion and your details
+              </h2>
+              <p className="text-muted-foreground mt-3 leading-relaxed">
+                Art Passion is an online shop for handmade felt play sets, art
+                kits and gifts, made in Pakistan. You can browse, order and
+                track your parcel without an account. If you create one, we use
+                your details to log you in, show the orders you place while
+                logged in, fill in checkout and email you about your orders or
+                account. If you choose Continue with Google, we get only basic
+                details, such as your name and email address, from Google and
+                use them for the same reasons.
+              </p>
+              <Link
+                className="text-foreground focus-visible:outline-ring decoration-gold hover-fine:hover:text-gold-text duration-interaction mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                href="/privacy-policy"
+              >
+                Read our privacy policy
+              </Link>
+            </div>
+          </Container>
+        </Section>
+
         {/* Closing call to action */}
         <section className="bg-cta-band relative overflow-hidden">
           <div
