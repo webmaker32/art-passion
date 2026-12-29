@@ -54,6 +54,15 @@ describe("accessible names match visible text", () => {
     expect(link).toHaveAttribute("href", "/");
   });
 
+  it("footer credits the developer and links only the name", () => {
+    render(<SiteFooter categories={[]} />);
+    const link = screen.getByRole("link", { name: "Web Maker" });
+    expect(link).toHaveAttribute("href", "https://github.com/Web-Maker32");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link.parentElement).toHaveTextContent(/^Designed & developed by Web Maker$/);
+  });
+
   it("auth page logo link (image only) is named by the image alt", () => {
     render(
       <AuthShell title="Log in" welcome="Welcome back">

@@ -47,7 +47,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
   const hasCity = !isOwnerTodo(siteConfig.city);
 
   return (
-    <footer className="border-brand-gold/40 bg-brand-deep text-brand-foreground relative z-30 mt-auto border-t pb-[88px]">
+    <footer className="[--focus-ring:var(--gold-light)] border-brand-gold/40 bg-brand-deep text-brand-foreground relative z-30 mt-auto border-t pb-[88px]">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
         <div className="sm:col-span-2 lg:col-span-1">
           {/* Named by its visible text: the store name and tagline. */}
@@ -131,9 +131,22 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
 
       <div className="border-brand-gold/30 border-t">
         <Container className="flex flex-col items-center justify-between gap-2 py-5 text-center text-sm sm:flex-row sm:text-left">
-          <p className="text-brand-foreground/70">
-            © {copyrightYear} {siteConfig.storeName}. All rights reserved.
-          </p>
+          <div className="text-brand-foreground/70 space-y-1">
+            <p>
+              © {copyrightYear} {siteConfig.storeName}. All rights reserved.
+            </p>
+            <p>
+              Designed &amp; developed by{" "}
+              <a
+                className="text-brand-foreground/85 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover-fine:hover:decoration-brand-gold rounded-sm py-3.5 underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                href="https://github.com/Web-Maker32"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Web Maker
+              </a>
+            </p>
+          </div>
           {hasCity && (
             <p className="text-brand-foreground/80 inline-flex items-center gap-1.5">
               <Heart aria-hidden="true" className="text-blush size-3.5" />
