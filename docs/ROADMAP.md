@@ -11,11 +11,11 @@
 
 ## After launch
 6. Done: Launch fixes, analytics, Google Search Console (22 December 2026)
-7. Courier tracking links and urgent delivery: built locally on 30 December 2026, not live yet
+7. Courier tracking links and urgent delivery: live since 31 December 2026
    - Done: gift message at checkout (it was already built; checked in a local browser run)
 8. Craft ideas section
 9. Customer emails, sent through the shop's Gmail (no verified domain needed): live since 28 December 2026; no real email from the live shop confirmed yet
-   - "Payment received" and "On its way" emails: built locally on 30 December 2026, not live yet. No other status emails.
+   - "Payment received" and "On its way" emails: live since 31 December 2026. The "On its way" email has not been seen to send yet. No other status emails.
 10. Discount codes and sale pricing
 11. Customer reviews
 12. Product page upgrades, home page control from admin
@@ -156,22 +156,25 @@ Plan (agreed with the owner):
 
 ## Couriers, urgent delivery and status emails (2026-12-30)
 
-- Built and committed locally on 31 December 2026. Not pushed and not live.
+- Pushed (3f2bbd6) and live since 31 December 2026.
 - Delivery: PostEx stays the standard courier. Leopards is added for urgent orders: Rs 550 in total, always charged, instead of the Rs 350. The switch, fee and timing are in lib/site-config.ts.
 - Policy: Leopards named as a courier, urgent charges and times added, and unavailable items are now refunded when no replacement can be agreed. The owner approved the wording on 31 December 2026.
 - Tracking links: PostEx opens with the number filled in (https://postex.pk/tracking?cn=<number>). Leopards opens its tracking page without the number (https://pk.leopardscourier.com/tracking), because a link with the number could not be confirmed.
 - Emails: customers get "Payment received" and "On its way". No other status emails.
 - Admin: courier list, tracking correction (does not change the status or send an email), Urgent badge, and an "Urgent, not shipped" tab that marks unpaid orders.
-- Migration 20261230120000_add_delivery_method_and_courier only adds to the database. Applied to "local" only, not to live.
-- Checks: typecheck, lint and build pass. 1,748 of 1,751 tests passed on 30 December. The two policy tests pass since the owner approved the wording on 31 December 2026. One still fails, only because of the owner's own uncommitted footer link edit.
+- Migration 20261230120000_add_delivery_method_and_courier only adds to the database. Applied to "local" and, on 31 December 2026, to live. Live backup from just before: Neon branch production-backup-2026-12-31 (no expiry date).
+- Checks before the push (31 December 2026): typecheck, lint, build and all 1,757 tests pass. The footer credit now links to the Web Maker portfolio (da25c6e).
+- Live checks after the push: health, home, all 5 category pages, shop and delivery pages open. The checkout form was not checked on live, because the live shop has no products.
 - Browser run passed at 375px and desktop, light and dark: standard and urgent choice, order, admin and tracking pages.
 - Still to do, in this order:
-  - Owner: decide whether to tell customers who log in with Google that Leopards Courier gets the delivery details for urgent orders.
-  - Go live: back up the live database, apply the migration to live, then push.
+  - Done: the owner confirmed there are no Google login customers left to tell about Leopards Courier.
+  - Done: live backup, migration on live, push.
+  - Owner: add a real product on live, then test add to cart, the 5 category pages and the urgent choice at checkout, without placing an order.
+  - Owner: prove the "On its way" email. No test order with an email address has been marked as shipped yet; for the first real one, read the note in admin.
 
 ## Category page fix and Sentry label (2026-12-31)
 
 - Sentry ART-PASSION-A was a real bug, not the database. After something was added to a cart, category pages could show an error page (500). Reproduced on a local build: 40 errors before the fix, 0 after the same steps.
 - Cause: the header menus and the WhatsApp button read the page address while Next was rebuilding the category page. They now wait safely. Not known whether live customers saw it: Sentry has no such report from live.
 - Sentry reports from builds on this computer are now labelled "local". Live stays "production" (from VERCEL_ENV, so keep Vercel's system environment variables switched on).
-- Committed locally. Not pushed and not live. No migration.
+- Pushed (6657681) and live since 31 December 2026. No migration. The owner confirmed that Vercel's system environment variables are switched on.
