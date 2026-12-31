@@ -57,7 +57,7 @@ describe("accessible names match visible text", () => {
   it("footer credits the developer and links only the name", () => {
     render(<SiteFooter categories={[]} />);
     const link = screen.getByRole("link", { name: "Web Maker" });
-    expect(link).toHaveAttribute("href", "https://github.com/Web-Maker32");
+    expect(link).toHaveAttribute("href", "https://portfolio-six-snowy-76.vercel.app");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.parentElement).toHaveTextContent(/^Designed & developed by Web Maker$/);

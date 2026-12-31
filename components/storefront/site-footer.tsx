@@ -139,7 +139,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               Designed &amp; developed by{" "}
               <a
                 className="text-brand-foreground/85 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover-fine:hover:decoration-brand-gold rounded-sm py-3.5 underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                href="https://github.com/Web-Maker32"
+                href="https://portfolio-six-snowy-76.vercel.app"
                 rel="noopener noreferrer"
                 target="_blank"
               >
