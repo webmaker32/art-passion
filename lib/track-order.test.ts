@@ -15,6 +15,7 @@ const record = {
   giftWrap: false,
   giftWrapFee: 0,
   giftNote: "Private gift message",
+  courier: null,
   courierName: null,
   trackingNumber: null,
   createdAt: new Date("2026-11-10T20:00:00Z"),
@@ -108,6 +109,7 @@ describe("tracking validation and lookup", () => {
         "status",
         "total",
         "giftWrapFee",
+        "courier",
         "courierName",
         "trackingNumber",
         "timestamps",
@@ -155,6 +157,19 @@ describe("tracking validation and lookup", () => {
       { label: "Personal note", value: "Added" },
     ]);
     expect(JSON.stringify(order)).not.toContain("Secret Ayesha");
+  });
+  it("returns the picked courier, so the page can link to its website", async () => {
+    vi.mocked(prisma.order.findUnique).mockResolvedValue({
+      ...record,
+      courier: "POSTEX",
+      courierName: "PostEx",
+      trackingNumber: "PX-12345",
+    } as never);
+    expect(await findTrackedOrder(input)).toMatchObject({
+      courier: "POSTEX",
+      courierName: "PostEx",
+      trackingNumber: "PX-12345",
+    });
   });
   it("uses normalized legacy stored phones", async () => {
     vi.mocked(prisma.order.findUnique).mockResolvedValue({

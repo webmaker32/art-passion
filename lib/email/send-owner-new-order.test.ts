@@ -31,6 +31,7 @@ const orderRow = {
   paymentMethod: "WALLET_TRANSFER",
   subtotal: 3900,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 4250,
   customerName: "Ayesha Khan",
   customerPhone: "03001234567",
@@ -88,6 +89,15 @@ describe("sendOwnerNewOrderEmail", () => {
     expect(payload.text).toContain("Ayesha Khan");
     expect(payload.html).not.toMatch(/accessToken/i);
     expect(payload.text).not.toMatch(/[0-9a-f]{32,}/i);
+  });
+
+  it("reads the delivery method and marks an urgent order in the subject", async () => {
+    findUniqueMock.mockResolvedValue({ ...orderRow, deliveryMethod: "URGENT" });
+    await sendOwnerNewOrderEmail("AP-2026-0001");
+    expect(findUniqueMock.mock.calls[0][0].select.deliveryMethod).toBe(true);
+    expect(sendMock.mock.calls[0][0].subject).toBe(
+      "URGENT: New order AP-2026-0001, Rs 4,250",
+    );
   });
 
   it("leaves out Reply-To when the customer gave no email", async () => {

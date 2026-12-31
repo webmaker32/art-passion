@@ -1,6 +1,6 @@
 import { formatPrice } from "@/lib/format";
 import { getSiteUrl } from "@/lib/seo/site-url";
-import { isOwnerTodo, siteConfig } from "@/lib/site-config";
+import { getUrgentDelivery, isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { formatWhatsAppDisplay } from "@/lib/whatsapp";
 
 /**
@@ -8,8 +8,8 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "29 December 2026";
-export const legalLastUpdatedIso = "2026-12-29";
+export const legalLastUpdated = "31 December 2026";
+export const legalLastUpdatedIso = "2026-12-31";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
@@ -81,8 +81,8 @@ const customOrderRules = [
 ];
 
 const refundParagraphs = [
-  "Refunds apply only to an advance for a custom order cancelled before work starts and to gift wrapping charges. We send refunds to your Easypaisa account within **7 days**. Please tell us the Easypaisa number and account name the refund should go to.",
-  "Delivery charges are not refunded once an order has been sent. Gift wrapping charges are refunded.",
+  "Refunds apply only to an advance for a custom order cancelled before work starts, to gift wrapping charges, to an order that is cancelled before it is sent, and to an item that becomes unavailable if we cannot agree on a replacement. We send refunds to your Easypaisa account within **7 days**. Please tell us the Easypaisa number and account name the refund should go to.",
+  "If an order is cancelled before it is sent, the delivery charge is refunded with the rest. Delivery charges are not refunded once an order has been sent. This is the same for standard and urgent delivery. Custom orders follow the custom order rules above. Gift wrapping charges are refunded.",
 ];
 
 const retentionRules = [
@@ -95,17 +95,39 @@ const retentionRules = [
 
 const joinPlain = (lines: string[]) => lines.map(plainPolicyText).join(" ");
 
+/** The urgent delivery time, with a leading space, or "" while it is off. */
+function urgentTimingText(): string {
+  const urgent = getUrgentDelivery();
+  return urgent
+    ? ` Urgent delivery: ${urgent.timing.charAt(0).toLowerCase()}${urgent.timing.slice(1)}. This does not include the time we need to make or pack your order.`
+    : "";
+}
+
 /** Plain-text policy wording, shared so every page and the FAQ say the same thing. */
 export const policyText = {
+  /** Shown beside standard delivery at checkout. */
+  standardTiming: () =>
+    `Usually 2–4 working days in ${shopCityName()} and 4–7 working days elsewhere in Pakistan, after dispatch.`,
+  /** What urgent delivery costs, or null while it is switched off. */
+  urgentCharge: () => {
+    const urgent = getUrgentDelivery();
+    return urgent
+      ? `Urgent delivery with Leopards Courier is ${formatPrice(urgent.fee)} per order anywhere in Pakistan. You pay this instead of the standard charge, not on top of it. It is always charged, even on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more.`
+      : null;
+  },
+  deliveryAtCheckout: () =>
+    getUrgentDelivery()
+      ? "Choose standard or urgent delivery at checkout. The delivery charge is added there, and the full total is shown before you place the order."
+      : "The delivery charge is added automatically at checkout, and the full total is shown before you place the order.",
   dispatch: () =>
-    `Ready items are usually dispatched in 2–3 working days. After dispatch, delivery usually takes 2–4 working days in ${shopCityName()} and 4–7 working days elsewhere in Pakistan. Made-to-order items also need the preparation time shown on the product page. Before we send your order, we send you a photo of your item on WhatsApp or by email. Tracking details are shown on the Track order page and can also be sent to you on WhatsApp. These times are estimates, not guarantees.`,
+    `Ready items are usually dispatched in 2–3 working days. After dispatch, ${getUrgentDelivery() ? "standard delivery" : "delivery"} usually takes 2–4 working days in ${shopCityName()} and 4–7 working days elsewhere in Pakistan.${urgentTimingText()} Made-to-order items also need the preparation time shown on the product page. Before we send your order, we send you a photo of your item on WhatsApp or by email. Tracking details are shown on the Track order page, and in the email we send when your order is on its way, if you gave an email address. They can also be sent to you on WhatsApp. These times are estimates, not guarantees.`,
   exchanges: joinPlain(["We do not accept returns.", ...exchangeRules]),
   wrongItem:
     "If we send the wrong item, message us within 7 days of delivery with your order number. We will exchange it and pay delivery both ways.",
   handmadeDifferences:
     "Because everything is handmade, small differences in colour, stitching, shape or finish are normal. They are not faults.",
   unavailableItems:
-    "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. We do not give refunds for unavailable items.",
+    "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. If we cannot agree on a replacement, we refund what you paid for that item. If nothing else is left in the order, we refund the delivery charge too.",
   refunds: joinPlain(refundParagraphs),
   customItems: joinPlain(customOrderRules),
   cashOnDelivery:
@@ -177,7 +199,7 @@ export function privacyPolicySections(): PolicySection[] {
           "your name and phone number;",
           "your email address, if you give one;",
           "your delivery address and any delivery notes;",
-          "what you ordered, the total, whether you chose gift wrapping, and any gift message;",
+          "what you ordered, the total, your delivery choice, whether you chose gift wrapping, and any gift message;",
           "your Customise choices, including any name or note;",
           "your Easypaisa transaction ID, and the payment screenshot you send us on WhatsApp or by email.",
         ]),
@@ -216,7 +238,7 @@ export function privacyPolicySections(): PolicySection[] {
           "**What we access:** your name, your email address and whether Google has verified it, and your Google account number (a unique ID). Google may also include your profile picture and language in what it sends us, but we do not use or save them. We do not ask for access to your Gmail, contacts, calendar, files or anything else in your Google account.",
           "**How we use it:** to create your Art Passion account, log you in, link Google to an account you already have with the same email address, show your orders, fill in your name and email address in your account and at checkout, process orders you place, send you emails about your order or account, recognise the shop owner's own account, and keep accounts secure. We do not use it for anything else.",
           "**How we store and protect it:** your name, email address and Google account number are saved in our database. Information travels between your browser and our website over an encrypted (HTTPS) connection, and only the shop owner, the developer who looks after the website, and the services that run our website can access it. We never receive your Google password, and we do not save the access tokens Google sends us.",
-          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to our courier with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
+          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to the courier that delivers it, with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
           "**How long we keep it:** in your account, until you delete it. Orders, custom requests and emails can keep your name and email address for longer, as explained below. Copies in our database backups are removed when those backups are deleted.",
           "**How to delete it:** choose Delete my account in My account, under Details, or message us and we will delete it for you. This deletes your account, with its saved name, email address and Google account number. Orders and custom requests you sent us keep the name and email address you gave with them. We keep order records for 6 months, and custom requests as described in the section on how long we keep details. Emails already sent stay in our Gmail until we delete them. You can also remove Art Passion's access at any time in your Google Account, at myaccount.google.com/connections. This does not delete your Art Passion account.",
         ]),
@@ -229,7 +251,7 @@ export function privacyPolicySections(): PolicySection[] {
         p("We use your details only to:"),
         list([
           "confirm your payment and process your order;",
-          "pack and deliver your parcel, show its tracking details on the Track order page and, if you like, send them to you on WhatsApp;",
+          "pack and deliver your parcel, show its tracking details on your order pages, send them to you by email if you gave an email address and, if you like, on WhatsApp;",
           "send you a photo of your item before dispatch, and reply to your questions, exchange requests and custom requests;",
           "send you emails about your order, custom request or account;",
           "create your account, log you in and show you your orders, if you choose to have an account;",
@@ -247,7 +269,8 @@ export function privacyPolicySections(): PolicySection[] {
           "We never sell your information. We share only what is needed to run the shop:",
         ),
         list([
-          "**Courier:** your name, phone number and address go to our courier, PostEx, so they can deliver your parcel.",
+          "**Couriers:** your name, phone number and address go to the courier that delivers your parcel. This is PostEx for standard delivery and Leopards Courier for urgent delivery. If we use another courier, it gets the same details.",
+          "**Tracking links:** a tracking link opens the courier's own website, under its own privacy policy. A PostEx link has your tracking number in it.",
           "**Website services:** our website host, database, image storage, email and security services store or process data for us. Some of them keep data on servers outside Pakistan. They may only use it to provide their service to us.",
           '**Visitor statistics:** our website host, Vercel, counts page visits and measures how fast pages load, without using cookies. It receives the page address (with order numbers and anything after a "?" removed), the time, the site you came from, your approximate location (country, region and city), your device, browser and connection type, page speed details, and a visitor number that changes every 24 hours. We do not use this to find out who you are.',
           "**WhatsApp:** if you message us on WhatsApp, WhatsApp handles those messages under its own privacy policy.",

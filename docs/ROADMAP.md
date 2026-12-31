@@ -11,10 +11,11 @@
 
 ## After launch
 6. Done: Launch fixes, analytics, Google Search Console (22 December 2026)
-7. PostEx tracking link on orders, gift message at checkout
+7. Courier tracking links and urgent delivery: built locally on 30 December 2026, not live yet
+   - Done: gift message at checkout (it was already built; checked in a local browser run)
 8. Craft ideas section
 9. Customer emails, sent through the shop's Gmail (no verified domain needed): live since 28 December 2026; no real email from the live shop confirmed yet
-   - Later, not built: status emails to customers, "Payment received" and "Shipped"
+   - "Payment received" and "On its way" emails: built locally on 30 December 2026, not live yet. No other status emails.
 10. Discount codes and sale pricing
 11. Customer reviews
 12. Product page upgrades, home page control from admin
@@ -152,3 +153,18 @@ Plan (agreed with the owner):
   - Delete an account when a customer asks by message.
   - Tell customers who log in with Google before changing how their data is used.
 - Possible later task: automatic clean-up of old orders and requests.
+
+## Couriers, urgent delivery and status emails (2026-12-30)
+
+- Built and committed locally on 31 December 2026. Not pushed and not live.
+- Delivery: PostEx stays the standard courier. Leopards is added for urgent orders: Rs 550 in total, always charged, instead of the Rs 350. The switch, fee and timing are in lib/site-config.ts.
+- Policy: Leopards named as a courier, urgent charges and times added, and unavailable items are now refunded when no replacement can be agreed. The owner approved the wording on 31 December 2026.
+- Tracking links: PostEx opens with the number filled in (https://postex.pk/tracking?cn=<number>). Leopards opens its tracking page without the number (https://pk.leopardscourier.com/tracking), because a link with the number could not be confirmed.
+- Emails: customers get "Payment received" and "On its way". No other status emails.
+- Admin: courier list, tracking correction (does not change the status or send an email), Urgent badge, and an "Urgent, not shipped" tab that marks unpaid orders.
+- Migration 20261230120000_add_delivery_method_and_courier only adds to the database. Applied to "local" only, not to live.
+- Checks: typecheck, lint and build pass. 1,748 of 1,751 tests passed on 30 December. The two policy tests pass since the owner approved the wording on 31 December 2026. One still fails, only because of the owner's own uncommitted footer link edit.
+- Browser run passed at 375px and desktop, light and dark: standard and urgent choice, order, admin and tracking pages.
+- Still to do, in this order:
+  - Owner: decide whether to tell customers who log in with Google that Leopards Courier gets the delivery details for urgent orders.
+  - Go live: back up the live database, apply the migration to live, then push.

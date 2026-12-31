@@ -21,12 +21,14 @@ export function SiteHeaderPresentation({
   cart,
   deliveryFee,
   freeDeliveryThreshold,
+  urgentAvailable,
   account,
   googleEnabled = false,
 }: {
   cart: CartView;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  urgentAvailable: boolean;
   /** null when logged out; undefined while still loading. */
   account?: HeaderAccount;
   /** Offer "Continue with Google" in the welcome popup. */
@@ -99,6 +101,7 @@ export function SiteHeaderPresentation({
               cart={cart}
               deliveryFee={deliveryFee}
               freeDeliveryThreshold={freeDeliveryThreshold}
+              urgentAvailable={urgentAvailable}
             />
             <div className="lg:hidden">
               <MobileNav account={account} />

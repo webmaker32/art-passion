@@ -5,7 +5,7 @@ import { customerSeesAdminLink } from "@/lib/customer-admin-link";
 import { getCurrentCustomer } from "@/lib/customer-auth";
 import { isGoogleLoginEnabled } from "@/lib/customer-google";
 import { calculateShippingFee } from "@/lib/shipping";
-import { siteConfig } from "@/lib/site-config";
+import { getUrgentDelivery, siteConfig } from "@/lib/site-config";
 import { SiteHeaderPresentation } from "@/components/storefront/site-header-presentation";
 
 export function SiteHeader() {
@@ -16,6 +16,7 @@ export function SiteHeader() {
           cart={emptyCartView()}
           deliveryFee={0}
           freeDeliveryThreshold={siteConfig.freeDeliveryThreshold}
+      urgentAvailable={getUrgentDelivery() !== null}
         />
       }
     >
@@ -38,9 +39,10 @@ async function HeaderWithCart() {
     <SiteHeaderPresentation
       account={customer ? { name: customer.name, showAdminLink } : null}
       cart={cart}
-      deliveryFee={calculateShippingFee(cart.subtotal)}
+      deliveryFee={calculateShippingFee(cart.subtotal, "STANDARD")}
       googleEnabled={isGoogleLoginEnabled()}
       freeDeliveryThreshold={siteConfig.freeDeliveryThreshold}
+      urgentAvailable={getUrgentDelivery() !== null}
     />
   );
 }

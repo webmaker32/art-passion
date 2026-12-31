@@ -19,6 +19,26 @@ function positiveInteger(value: string | undefined, fallback: number): number {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+/**
+ * Urgent delivery with Leopards Courier. To switch it off, set `enabled` to
+ * false, then commit and push. While it is off, or the fee is missing,
+ * checkout offers standard delivery only. Older urgent orders still show as
+ * urgent.
+ */
+export type UrgentDeliverySettings = {
+  enabled: boolean;
+  /** Whole rupees. The full fee: it replaces the standard fee. */
+  fee: number | null;
+  timing: string;
+};
+
+const urgentDelivery: UrgentDeliverySettings = {
+  enabled: true,
+  fee: 550,
+  timing:
+    "Usually within 48 hours after we hand your parcel to Leopards Courier",
+};
+
 export const siteConfig = {
   storeName: "Art Passion",
   tagline: "the passion of art",
@@ -42,6 +62,7 @@ export const siteConfig = {
     process.env.FREE_SHIPPING_THRESHOLD,
     5000,
   ),
+  urgentDelivery,
   /** Gift wrapping fee per order, whole rupees. Set with GIFT_WRAP_FEE. */
   giftWrapFee: positiveInteger(process.env.GIFT_WRAP_FEE, 100),
   easypaisaAccountName:
@@ -56,7 +77,20 @@ export const siteConfig = {
  * The delivery line shown in the footer, product pages and shipping content.
  * Derived from siteConfig so the amount is never written twice.
  */
-export const deliveryInfoLine = `Flat ${formatPrice(siteConfig.deliveryFee)} delivery, free delivery on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`;
+export const deliveryInfoLine = getUrgentDelivery()
+  ? `Standard delivery ${formatPrice(siteConfig.deliveryFee)}, free on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`
+  : `Flat ${formatPrice(siteConfig.deliveryFee)} delivery, free delivery on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`;
+
+/** The urgent delivery fee and timing, or null while it is not offered. */
+export function getUrgentDelivery(
+  config: { urgentDelivery: UrgentDeliverySettings } = siteConfig,
+): { fee: number; timing: string } | null {
+  const { enabled, fee, timing } = config.urgentDelivery;
+  if (!enabled || fee === null || !Number.isSafeInteger(fee) || fee <= 0) {
+    return null;
+  }
+  return { fee, timing };
+}
 
 /** Both Easypaisa settings are filled in, so customers can be shown them. */
 export function hasEasypaisaDetails(

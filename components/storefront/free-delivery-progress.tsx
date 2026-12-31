@@ -11,15 +11,21 @@ export function FreeDeliveryProgress({
   subtotal,
   deliveryFee,
   threshold,
+  urgentAvailable,
   className,
 }: {
   subtotal: number;
   deliveryFee: number;
   threshold: number;
+  /** While urgent delivery is on, the text says "free standard delivery". */
+  urgentAvailable: boolean;
   className?: string;
 }) {
   if (subtotal <= 0 || threshold <= 0) return null;
 
+  const freeDelivery = urgentAvailable
+    ? "free standard delivery"
+    : "free delivery";
   const unlocked = deliveryFee === 0;
   const remaining = Math.max(0, threshold - subtotal);
   const percent = Math.min(100, Math.round((subtotal / threshold) * 100));
@@ -37,11 +43,11 @@ export function FreeDeliveryProgress({
         )}
         <p className="font-medium">
           {unlocked ? (
-            "Your order qualifies for free delivery."
+            `Your order qualifies for ${freeDelivery}.`
           ) : (
             <>
               Add <span className="font-semibold">{formatPrice(remaining)}</span>{" "}
-              more for free delivery.
+              more for {freeDelivery}.
             </>
           )}
         </p>

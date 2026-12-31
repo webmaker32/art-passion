@@ -3,6 +3,12 @@ import {
   type CustomRequestDetails,
 } from "@/lib/custom-request-details";
 import { customisationLines, readCustomisationSummary } from "@/lib/customisation";
+import type { Courier, DeliveryMethod } from "@/generated/prisma/client";
+import {
+  DELIVERY_METHOD_LABELS,
+  deliveryRowLabel,
+  trackingLink,
+} from "@/lib/delivery";
 import type { EmailMessage } from "@/lib/email/send-email";
 import { escapeHtml, rupees, type OwnerEmailOrder } from "@/lib/email/template";
 import { formatPakistaniMobile } from "@/lib/phone";
@@ -181,7 +187,7 @@ export function buildCustomerOrderEmail(
       <div style="margin-top: 8px; padding-top: 8px; border-top: 2px solid #e6c875;">${table(
         row("Subtotal", rupees(order.subtotal)) +
           (order.giftWrap ? row("Gift wrapping", rupees(order.giftWrapFee)) : "") +
-          row("Delivery", order.shipping === 0 ? "Free" : rupees(order.shipping)) +
+          row(deliveryRowLabel(order.deliveryMethod), order.shipping === 0 ? "Free" : rupees(order.shipping)) +
           row("Total", total, true),
       )}
       </div>
@@ -214,7 +220,7 @@ ${contact.html}`,
     "",
     `Subtotal: ${rupees(order.subtotal)}`,
     ...(order.giftWrap ? [`Gift wrapping: ${rupees(order.giftWrapFee)}`] : []),
-    `Delivery: ${order.shipping === 0 ? "Free" : rupees(order.shipping)}`,
+    `${deliveryRowLabel(order.deliveryMethod)}: ${order.shipping === 0 ? "Free" : rupees(order.shipping)}`,
     `Total: ${total}`,
     "",
     "How to pay",
@@ -232,6 +238,129 @@ ${contact.html}`,
   ].join("\n");
 
   return { subject, html, text };
+}
+
+export type StatusEmailOrder = {
+  orderNumber: string;
+  total: number;
+  deliveryMethod: DeliveryMethod;
+  courier: Courier | null;
+  courierName: string | null;
+  trackingNumber: string | null;
+};
+
+/** The parts shared by the two status emails. No address and no gift message. */
+function buildStatusEmail(
+  order: StatusEmailOrder,
+  {
+    subject,
+    heading,
+    intro,
+    rows,
+    courierLink,
+    trackUrl,
+  }: {
+    subject: string;
+    heading: string;
+    intro: string[];
+    rows: Array<[string, string]>;
+    courierLink?: { label: string; href: string; hint: string | null } | null;
+    trackUrl: string;
+  },
+): EmailMessage {
+  const details: Array<[string, string]> = [
+    ["Order number", order.orderNumber],
+    ["Delivery method", DELIVERY_METHOD_LABELS[order.deliveryMethod]],
+    ...rows,
+    ["Total", rupees(order.total)],
+  ];
+  const contact = contactOptions(
+    `Hello Art Passion! I have a question about order ${order.orderNumber}.`,
+  );
+  const phoneHint = "You will need the phone number you used at checkout.";
+
+  const html = page(
+    subject,
+    heading,
+    `
+      ${intro.map((line) => `<p style="${styles.text}">${escapeHtml(line)}</p>`).join("\n      ")}
+      ${table(details.map(([label, value]) => row(label, value)).join(""))}
+      ${
+        courierLink
+          ? `<p style="${styles.text} margin-top: 16px;"><a href="${escapeHtml(courierLink.href)}" rel="noopener noreferrer" target="_blank" style="${styles.link}">${escapeHtml(courierLink.label)}</a>${courierLink.hint ? `<br>${escapeHtml(courierLink.hint)}` : ""}</p>`
+          : ""
+      }
+      <p style="margin: 24px 0 0;">
+        <a href="${escapeHtml(trackUrl)}" style="display: inline-block; padding: 14px 22px; background-color: #0f4c4a; border-radius: 8px; color: #fbf8f1; font-size: 15px; font-weight: 700; text-decoration: none;">Track my order</a>
+      </p>
+      <p style="margin: 8px 0 0; color: #4b5563; font-size: 13px; line-height: 1.6;">${escapeHtml(phoneHint)}</p>
+${contact.html}`,
+  );
+
+  const text = [
+    heading,
+    "",
+    ...intro,
+    "",
+    ...details.map(([label, value]) => `${label}: ${value}`),
+    ...(courierLink
+      ? [
+          "",
+          `${courierLink.label}: ${courierLink.href}`,
+          ...(courierLink.hint ? [courierLink.hint] : []),
+        ]
+      : []),
+    "",
+    `Track my order: ${trackUrl}`,
+    phoneHint,
+    "",
+    ...contact.text,
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+/** Sent once, when the owner marks the order as paid. */
+export function buildCustomerPaidEmail(
+  order: StatusEmailOrder,
+  options: { trackUrl: string },
+): EmailMessage {
+  return buildStatusEmail(order, {
+    subject: `Payment received for order ${order.orderNumber}`,
+    heading: "Payment received",
+    intro: ["Thank you. We have received your payment and will prepare your order."],
+    rows: [],
+    trackUrl: options.trackUrl,
+  });
+}
+
+/** Sent once, when the owner marks the order as shipped. */
+export function buildCustomerShippedEmail(
+  order: StatusEmailOrder,
+  options: { trackUrl: string },
+): EmailMessage {
+  const link = trackingLink(order.courier, order.trackingNumber);
+  return buildStatusEmail(order, {
+    subject: `Your order ${order.orderNumber} is on its way`,
+    heading: "Your order is on its way",
+    intro: ["Your parcel is with the courier."],
+    rows: [
+      ...(order.courierName
+        ? [["Courier", plainWords(order.courierName)] as [string, string]]
+        : []),
+      ...(order.trackingNumber
+        ? [["Tracking number", plainWords(order.trackingNumber)] as [string, string]]
+        : []),
+    ],
+    courierLink: link && {
+      label: link.label,
+      href: link.href,
+      hint: link.includesNumber
+        ? null
+        : "Copy the tracking number above, then paste it on the courier's page.",
+    },
+    trackUrl: options.trackUrl,
+  });
 }
 
 export type CustomerEmailRequest = CustomRequestDetails & {

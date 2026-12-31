@@ -7,16 +7,18 @@ import { CheckoutSummary } from "@/components/storefront/checkout-summary";
 import { Container } from "@/components/storefront/container";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import {
+  CheckoutChoicesProvider,
   CheckoutTotalAmount,
-  GiftWrapProvider,
-} from "@/components/storefront/checkout-gift-wrap";
+  CheckoutTotalAnnouncement,
+} from "@/components/storefront/checkout-choices";
 import { getCart } from "@/lib/cart";
 import { getCurrentCustomer } from "@/lib/customer-auth";
 import { checkoutPrefillFor } from "@/lib/customer-prefill";
 import { buildCartWhatsAppMessage } from "@/lib/cart-whatsapp";
 import { getLastOrderNumber } from "@/lib/order-access";
 import { calculateShippingFee } from "@/lib/shipping";
-import { siteConfig } from "@/lib/site-config";
+import { policyText } from "@/lib/content/legal";
+import { getUrgentDelivery, siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
 export const metadata = {
@@ -41,8 +43,8 @@ export default async function CheckoutPage() {
     redirect("/cart");
   }
 
-  const shipping = calculateShippingFee(cart.subtotal);
-  const total = cart.subtotal + shipping;
+  const standardFee = calculateShippingFee(cart.subtotal, "STANDARD");
+  const urgent = getUrgentDelivery();
   const customer = await getCurrentCustomer();
   await connection();
   const idempotencyKey = randomUUID();
@@ -52,7 +54,11 @@ export default async function CheckoutPage() {
   });
 
   return (
-    <GiftWrapProvider fee={siteConfig.giftWrapFee}>
+    <CheckoutChoicesProvider
+      giftWrapFee={siteConfig.giftWrapFee}
+      standardFee={standardFee}
+      urgentFee={urgent?.fee ?? null}
+    >
       <Container className="py-8 sm:py-12">
         <div className="max-w-3xl">
           <h1 className="font-heading text-h1 font-bold text-balance">
@@ -95,7 +101,7 @@ export default async function CheckoutPage() {
             </span>
             <span className="flex items-center gap-2">
               <span className="font-heading text-foreground dark:text-gold-light text-lg font-bold tabular-nums">
-                <CheckoutTotalAmount baseTotal={total} />
+                <CheckoutTotalAmount subtotal={cart.subtotal} />
               </span>
               <ChevronDown
                 aria-hidden="true"
@@ -104,14 +110,29 @@ export default async function CheckoutPage() {
             </span>
           </summary>
           <div className="border-silver border-t px-4 pt-4 pb-5">
-            <CheckoutSummary cart={cart} shipping={shipping} total={total} />
+            <CheckoutSummary cart={cart} standardFee={standardFee} />
           </div>
         </details>
 
         <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
+            <CheckoutTotalAnnouncement subtotal={cart.subtotal} />
             <CheckoutForm
               contactEmail={siteConfig.contactEmail}
+              deliveryOptions={
+                urgent
+                  ? {
+                      standardFee,
+                      standardTiming: policyText.standardTiming(),
+                      freeDeliveryThreshold: siteConfig.freeDeliveryThreshold,
+                      urgentFee: urgent.fee,
+                      urgentTiming: urgent.timing,
+                      hasMadeToOrder: cart.items.some(
+                        (item) => item.madeToOrder,
+                      ),
+                    }
+                  : undefined
+              }
               giftWrapFee={siteConfig.giftWrapFee}
               idempotencyKey={idempotencyKey}
               prefill={customer ? checkoutPrefillFor(customer) : undefined}
@@ -124,10 +145,10 @@ export default async function CheckoutPage() {
             <h2 className="font-heading mb-5 text-xl font-semibold">
               Order summary
             </h2>
-            <CheckoutSummary cart={cart} shipping={shipping} total={total} />
+            <CheckoutSummary cart={cart} standardFee={standardFee} />
           </aside>
         </div>
       </Container>
-    </GiftWrapProvider>
+    </CheckoutChoicesProvider>
   );
 }

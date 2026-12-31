@@ -92,6 +92,44 @@ describe("checkoutSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("treats a missing delivery method as standard and accepts urgent", () => {
+    const omitted = checkoutSchema.safeParse(validInput);
+    expect(omitted.success && omitted.data.deliveryMethod).toBe("STANDARD");
+
+    const urgent = checkoutSchema.safeParse({
+      ...validInput,
+      deliveryMethod: "URGENT",
+    });
+    expect(urgent.success && urgent.data.deliveryMethod).toBe("URGENT");
+  });
+
+  it.each(["EXPRESS", "urgent", "", null, 550])(
+    "refuses the unknown delivery method %j",
+    (deliveryMethod) => {
+      const result = checkoutSchema.safeParse({ ...validInput, deliveryMethod });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]).toMatchObject({
+          path: ["deliveryMethod"],
+          message: "Choose a delivery method.",
+        });
+      }
+    },
+  );
+
+  it.each(["shipping", "total", "deliveryFee", "urgentFee", "subtotal"])(
+    "refuses an amount sent as %s with an urgent order",
+    (key) => {
+      expect(
+        checkoutSchema.safeParse({
+          ...validInput,
+          deliveryMethod: "URGENT",
+          [key]: 0,
+        }).success,
+      ).toBe(false);
+    },
+  );
+
   it("accepts a 200-character gift message and refuses a longer one", () => {
     expect(checkoutSchema.safeParse({ ...validInput, giftNote: "a".repeat(200) }).success).toBe(true);
     expect(checkoutSchema.safeParse({ ...validInput, giftNote: "a".repeat(201) }).success).toBe(false);

@@ -79,7 +79,11 @@ const sections: PolicyPageSection[] = [
     heading: "Delivery",
     content: (
       <>
-        <p>{deliveryInfoLine}.</p>
+        <p>
+          {[`${deliveryInfoLine}.`, policyText.urgentCharge()]
+            .filter(Boolean)
+            .join(" ")}
+        </p>
         <p>{policyText.dispatch()}</p>
         <p>{policyText.outsidePakistan}</p>
         <p>

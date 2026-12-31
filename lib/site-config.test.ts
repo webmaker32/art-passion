@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateShippingFee } from "@/lib/shipping";
 import { formatPrice } from "@/lib/format";
 import {
   deliveryInfoLine,
   EASYPAISA_MISSING_MESSAGE,
+  getUrgentDelivery,
   hasEasypaisaDetails,
   isOwnerTodo,
   siteConfig,
@@ -16,24 +17,73 @@ describe("siteConfig delivery values", () => {
   });
 
   it("charges the configured fee one rupee below the threshold", () => {
-    expect(calculateShippingFee(siteConfig.freeDeliveryThreshold - 1)).toBe(
+    expect(calculateShippingFee(siteConfig.freeDeliveryThreshold - 1, "STANDARD")).toBe(
       siteConfig.deliveryFee,
     );
   });
 
   it("waives delivery at the configured threshold", () => {
-    expect(calculateShippingFee(siteConfig.freeDeliveryThreshold)).toBe(0);
+    expect(calculateShippingFee(siteConfig.freeDeliveryThreshold, "STANDARD")).toBe(0);
   });
 
   it("builds the delivery line from the same values", () => {
     expect(deliveryInfoLine).toBe(
-      `Flat ${formatPrice(siteConfig.deliveryFee)} delivery, free delivery on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`,
+      `Standard delivery ${formatPrice(siteConfig.deliveryFee)}, free on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`,
     );
     expect(deliveryInfoLine).toContain(
-      `free delivery on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`,
+      `free on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`,
     );
     expect(isOwnerTodo(deliveryInfoLine)).toBe(false);
   });
+});
+
+describe("delivery line while urgent delivery is off", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it("keeps the older flat wording", async () => {
+    // The line is built once, when the file loads, from a constant in the same
+    // file. Refusing the fee during that load is the same as switching it off.
+    vi.resetModules();
+    vi.spyOn(Number, "isSafeInteger").mockReturnValue(false);
+    const fresh = await import("@/lib/site-config");
+    expect(fresh.getUrgentDelivery()).toBeNull();
+    expect(fresh.deliveryInfoLine).toBe(
+      `Flat ${formatPrice(350)} delivery, free delivery on orders of ${formatPrice(5000)} or more`,
+    );
+  });
+});
+
+describe("getUrgentDelivery", () => {
+  const settings = { enabled: true, fee: 550, timing: "Within 48 hours" };
+
+  it("offers urgent delivery for Rs 550", () => {
+    expect(siteConfig.urgentDelivery.enabled).toBe(true);
+    expect(getUrgentDelivery()).toEqual({
+      fee: 550,
+      timing:
+        "Usually within 48 hours after we hand your parcel to Leopards Courier",
+    });
+    expect(getUrgentDelivery({ urgentDelivery: settings })).toEqual({
+      fee: 550,
+      timing: "Within 48 hours",
+    });
+  });
+
+  it("is null when switched off, even with a fee", () => {
+    expect(
+      getUrgentDelivery({ urgentDelivery: { ...settings, enabled: false } }),
+    ).toBeNull();
+  });
+
+  it.each([null, 0, -550, 550.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "is null when the fee is %s",
+    (fee) => {
+      expect(getUrgentDelivery({ urgentDelivery: { ...settings, fee } })).toBeNull();
+    },
+  );
 });
 
 describe("siteConfig owner placeholders", () => {

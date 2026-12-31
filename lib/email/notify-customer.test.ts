@@ -49,6 +49,7 @@ const orderRow = {
   paymentMethod: "WALLET_TRANSFER",
   subtotal: 3900,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 4250,
   giftWrap: false,
   giftWrapFee: 0,

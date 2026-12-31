@@ -18,6 +18,7 @@ type MockOrder = {
   shippedAt?: Date | null;
   deliveredAt?: Date | null;
   cancelledAt?: Date | null;
+  courier?: string | null;
   courierName?: string | null;
   trackingNumber?: string | null;
 };
@@ -58,6 +59,9 @@ vi.mock("@/lib/db", () => ({
                 status: order.status,
                 stockRestoredAt: order.stockRestoredAt,
                 items: order.items,
+                courier: order.courier ?? null,
+                courierName: order.courierName ?? null,
+                trackingNumber: order.trackingNumber ?? null,
               };
             },
           ),
@@ -66,14 +70,21 @@ vi.mock("@/lib/db", () => ({
               where,
               data,
             }: {
-              where: { orderNumber: string; status?: string };
+              where: {
+                orderNumber: string;
+                status?: string | { in: string[] };
+              };
               data: Record<string, unknown>;
             }) => {
               const order = db.orders.find(
                 (o) => o.orderNumber === where.orderNumber,
               );
               if (!order) return { count: 0 };
-              if (where.status && order.status !== where.status) {
+              const allowed =
+                typeof where.status === "string"
+                  ? [where.status]
+                  : where.status?.in;
+              if (allowed && !allowed.includes(order.status)) {
                 return { count: 0 };
               }
               Object.assign(order, data);
@@ -121,7 +132,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { changeOrderStatus } from "@/lib/admin-orders";
+import { changeOrderStatus, correctOrderTracking } from "@/lib/admin-orders";
 
 function createTestOrder(overrides: Partial<MockOrder> = {}): MockOrder {
   return {
@@ -341,6 +352,7 @@ describe("changeOrderStatus", () => {
     const result = await changeOrderStatus({
       orderNumber: "AP-2026-0001",
       toStatus: "SHIPPED",
+      courier: "OTHER",
       courierName: "TCS",
       trackingNumber: "TRK-999",
     });
@@ -348,6 +360,7 @@ describe("changeOrderStatus", () => {
     expect(result.status).toBe("changed");
     expect(db.orders[0]?.status).toBe("SHIPPED");
     expect(db.orders[0]?.shippedAt).toBeInstanceOf(Date);
+    expect(db.orders[0]?.courier).toBe("OTHER");
     expect(db.orders[0]?.courierName).toBe("TCS");
     expect(db.orders[0]?.trackingNumber).toBe("TRK-999");
     expect(db.events).toHaveLength(1);
@@ -397,5 +410,100 @@ describe("changeOrderStatus", () => {
 
     // findUnique returns the order with PAID status, then canTransition(PAID,PAID) is false
     expect(result.status).toBe("invalid_transition");
+  });
+});
+
+describe("correctOrderTracking", () => {
+  const correction = {
+    orderNumber: "AP-2026-0001",
+    courier: "LEOPARDS" as const,
+    courierName: "Leopards Courier",
+    trackingNumber: "LE-2",
+  };
+
+  function shippedOrder(status = "SHIPPED") {
+    Object.assign(db.orders[0]!, {
+      status,
+      courier: "POSTEX",
+      courierName: "PostEx",
+      trackingNumber: "PX-1",
+    });
+  }
+
+  it.each(["SHIPPED", "DELIVERED"])(
+    "corrects a %s order without touching its status",
+    async (status) => {
+      shippedOrder(status);
+
+      expect(await correctOrderTracking(correction)).toEqual({
+        status: "corrected",
+      });
+      expect(db.orders[0]).toMatchObject({
+        status,
+        courier: "LEOPARDS",
+        courierName: "Leopards Courier",
+        trackingNumber: "LE-2",
+      });
+      expect(db.orders[0]?.shippedAt).toBeUndefined();
+      expect(db.orders[0]?.deliveredAt).toBeUndefined();
+      // No statuses, so customers never see it as a status update.
+      expect(db.events).toEqual([
+        {
+          orderId: "order-1",
+          type: "TRACKING_CORRECTED",
+          fromStatus: null,
+          toStatus: null,
+          note: "From: PostEx, PX-1. To: Leopards Courier, LE-2.",
+        },
+      ]);
+    },
+  );
+
+  it.each(["PENDING", "PAID", "PROCESSING", "CANCELLED", "REFUNDED"])(
+    "refuses a %s order and changes nothing",
+    async (status) => {
+      db.orders[0]!.status = status;
+
+      expect(await correctOrderTracking(correction)).toEqual({
+        status: "not_shipped",
+      });
+      expect(db.orders[0]?.status).toBe(status);
+      expect(db.orders[0]?.courier).toBeUndefined();
+      expect(db.orders[0]?.trackingNumber).toBeUndefined();
+      expect(db.events).toHaveLength(0);
+    },
+  );
+
+  it("clears a wrong tracking number", async () => {
+    shippedOrder();
+
+    expect(
+      await correctOrderTracking({ ...correction, trackingNumber: null }),
+    ).toEqual({ status: "corrected" });
+    expect(db.orders[0]?.trackingNumber).toBeNull();
+    expect(db.events[0]?.note).toBe(
+      "From: PostEx, PX-1. To: Leopards Courier, no tracking number.",
+    );
+  });
+
+  it("writes no event when nothing changed", async () => {
+    shippedOrder();
+
+    expect(
+      await correctOrderTracking({
+        orderNumber: "AP-2026-0001",
+        courier: "POSTEX",
+        courierName: "PostEx",
+        trackingNumber: "PX-1",
+      }),
+    ).toEqual({ status: "unchanged" });
+    expect(db.events).toHaveLength(0);
+  });
+
+  it("returns not_found for a missing order", async () => {
+    expect(
+      await correctOrderTracking({ ...correction, orderNumber: "AP-2026-9999" }),
+    ).toEqual({ status: "not_found" });
+    expect(db.events).toHaveLength(0);
   });
 });

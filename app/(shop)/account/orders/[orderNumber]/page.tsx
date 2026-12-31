@@ -6,6 +6,7 @@ import { ArrowLeft, MapPin, MessageCircle, NotebookPen, Truck } from "lucide-rea
 import { Callout } from "@/components/content/callout";
 import { OrderTimeline } from "@/components/account/order-timeline";
 import { Container } from "@/components/storefront/container";
+import { OrderTracking } from "@/components/storefront/order-tracking";
 import { CustomisationList } from "@/components/storefront/customisation-list";
 import {
   orderStatusBadgeVariants,
@@ -17,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "cn";
 import { requireCustomer } from "@/lib/customer-auth";
 import { formatOrderDate, isoDate } from "@/lib/customer-dates";
+import { deliveryRowLabel } from "@/lib/delivery";
 import { formatPrice, pluralize } from "@/lib/format";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import { getMyOrder } from "@/lib/queries/customer-orders";
@@ -142,7 +144,9 @@ export default async function AccountOrderPage({
                     <dd className="font-semibold tabular-nums">{formatPrice(order.subtotal)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Delivery</dt>
+                    <dt className="text-muted-foreground">
+                      {deliveryRowLabel(order.deliveryMethod)}
+                    </dt>
                     <dd className="font-semibold tabular-nums">
                       {order.shipping ? formatPrice(order.shipping) : "Free"}
                     </dd>
@@ -178,9 +182,13 @@ export default async function AccountOrderPage({
                       <Truck aria-hidden="true" className="text-gold-text dark:text-gold-light size-4" />
                       Tracking
                     </h2>
-                    <p className="text-muted-foreground mt-1.5 text-sm leading-6">
-                      {[order.courierName, order.trackingNumber].filter(Boolean).join(" · ")}
-                    </p>
+                    <div className="mt-1.5">
+                      <OrderTracking
+                        courier={order.courier}
+                        courierName={order.courierName}
+                        trackingNumber={order.trackingNumber}
+                      />
+                    </div>
                   </div>
                 ) : null}
                 {order.giftNote ? (

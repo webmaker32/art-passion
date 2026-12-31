@@ -205,6 +205,59 @@ describe("processCheckout owner notification", () => {
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { shipping: 0 },
+    { total: 1 },
+    { deliveryFee: 0 },
+    { deliveryMethod: "FREE" },
+  ])("refuses an urgent checkout tampered with %j", async (extra) => {
+    const result = await processCheckout({
+      ...validInput,
+      deliveryMethod: "URGENT",
+      ...extra,
+    });
+
+    expect(result.success).toBe(false);
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("passes only the delivery choice on to order creation", async () => {
+    createOrderMock.mockResolvedValue({
+      status: "created",
+      orderNumber: "AP-2026-0001",
+      accessToken: "plain-token",
+    });
+
+    await processCheckout({ ...validInput, deliveryMethod: "URGENT" });
+    await processCheckout(validInput);
+
+    expect(createOrderMock.mock.calls[0]?.[0]).toMatchObject({
+      deliveryMethod: "URGENT",
+    });
+    expect(createOrderMock.mock.calls[0]?.[0]).not.toHaveProperty("shipping");
+    expect(createOrderMock.mock.calls[1]?.[0]).toMatchObject({
+      deliveryMethod: "STANDARD",
+    });
+  });
+
+  it("explains that urgent delivery was switched off, and keeps the cart", async () => {
+    createOrderMock.mockResolvedValue({ status: "rejected", reason: "urgent" });
+
+    const result = await processCheckout({
+      ...validInput,
+      deliveryMethod: "URGENT",
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      message:
+        "Urgent delivery is not available right now. Choose standard delivery, check the new total and try again.",
+    });
+    expect(clearCartMock).not.toHaveBeenCalled();
+    expect(notifyMock).not.toHaveBeenCalled();
+    expect(notifyCustomerMock).not.toHaveBeenCalled();
+  });
+
   it("rejects oversized text and invalid quantities before order creation", async () => {
     const longName = await processCheckout({
       ...validInput,

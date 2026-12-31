@@ -23,7 +23,13 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: "How much does delivery cost?",
-    answer: `${deliveryInfoLine}. Delivery is added at checkout, and the final total is shown before you place your order.`,
+    answer: [
+      `${deliveryInfoLine}.`,
+      policyText.urgentCharge(),
+      policyText.deliveryAtCheckout(),
+    ]
+      .filter(Boolean)
+      .join(" "),
   },
   {
     question: "How long will my order take to arrive?",

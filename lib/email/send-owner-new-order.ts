@@ -69,6 +69,7 @@ export async function loadEmailOrder(orderNumber: string): Promise<OwnerEmailOrd
       paymentMethod: true,
       subtotal: true,
       shipping: true,
+      deliveryMethod: true,
       total: true,
       giftWrap: true,
       giftWrapFee: true,

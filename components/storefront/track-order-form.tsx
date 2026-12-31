@@ -4,13 +4,13 @@ import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 import { PackageSearch } from "lucide-react";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { CustomisationList } from "@/components/storefront/customisation-list";
+import { OrderTracking } from "@/components/storefront/order-tracking";
 import {
   OrderStatusTracker,
   orderStatusLabels,
 } from "@/components/storefront/order-status-tracker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPrice } from "@/lib/format";
@@ -217,20 +217,11 @@ export function TrackOrderForm({
               {(order.courierName || order.trackingNumber) && (
                 <section className="space-y-2">
                   <h3 className="font-semibold">Delivery tracking</h3>
-                  {order.courierName && (
-                    <p className="break-words">Courier: {order.courierName}</p>
-                  )}
-                  {order.trackingNumber && (
-                    <>
-                      <p className="break-all">
-                        Tracking number: {order.trackingNumber}
-                      </p>
-                      <CopyButton
-                        text={order.trackingNumber}
-                        label="Copy tracking number"
-                      />
-                    </>
-                  )}
+                  <OrderTracking
+                    courier={order.courier}
+                    courierName={order.courierName}
+                    trackingNumber={order.trackingNumber}
+                  />
                 </section>
               )}
               <section>

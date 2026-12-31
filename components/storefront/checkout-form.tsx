@@ -17,7 +17,11 @@ import {
 } from "lucide-react";
 import { processCheckout } from "@/actions/checkout";
 import { formatPrice } from "@/lib/format";
-import { useGiftWrap } from "@/components/storefront/checkout-gift-wrap";
+import { useCheckoutChoices } from "@/components/storefront/checkout-choices";
+import {
+  CheckoutDeliveryOptions,
+  type DeliveryOptions,
+} from "@/components/storefront/checkout-delivery-options";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,7 +34,7 @@ import {
 
 type FormField = Exclude<
   keyof CheckoutFormInput,
-  "termsAccepted" | "honeypot" | "idempotencyKey" | "giftWrap"
+  "termsAccepted" | "honeypot" | "idempotencyKey" | "giftWrap" | "deliveryMethod"
 >;
 
 type FieldConfig = {
@@ -113,7 +117,8 @@ export function CheckoutForm({
   whatsappHref,
   whatsappNumber,
   contactEmail,
-  giftWrapFee: giftWrapFeeProp,
+  giftWrapFee,
+  deliveryOptions,
   prefill,
   navigate = (url) => window.location.replace(url),
 }: {
@@ -123,13 +128,14 @@ export function CheckoutForm({
   contactEmail?: string;
   /** Whole rupees, from GIFT_WRAP_FEE on the server. */
   giftWrapFee: number;
+  /** Left out while urgent delivery is switched off: no choice is shown. */
+  deliveryOptions?: DeliveryOptions;
   /** Saved details of a logged-in customer. Guests get empty fields. */
   prefill?: CheckoutPrefill;
   navigate?: (url: string) => void;
 }) {
   const [isPending, startTransition] = useTransition();
-  const giftWrapState = useGiftWrap();
-  const giftWrapFee = giftWrapState?.fee ?? giftWrapFeeProp;
+  const choices = useCheckoutChoices();
   // Also passed to each field as defaultValue, so the server HTML already
   // shows the prefilled details (react-hook-form only fills them after load).
   const textDefaults: Record<FormField, string> = {
@@ -154,6 +160,7 @@ export function CheckoutForm({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       ...textDefaults,
+      deliveryMethod: "STANDARD",
       giftWrap: false,
       termsAccepted: false,
       idempotencyKey,
@@ -312,6 +319,24 @@ export function CheckoutForm({
         <div className="grid gap-4 sm:grid-cols-2">
           {addressFields.map(renderField)}
         </div>
+        {deliveryOptions && (
+          <Controller
+            control={control}
+            name="deliveryMethod"
+            render={({ field }) => (
+              <CheckoutDeliveryOptions
+                disabled={isPending}
+                error={errors.deliveryMethod?.message}
+                onChange={(method) => {
+                  field.onChange(method);
+                  choices?.setDeliveryMethod(method);
+                }}
+                options={deliveryOptions}
+                value={field.value ?? "STANDARD"}
+              />
+            )}
+          />
+        )}
       </FormSection>
 
       <FormSection
@@ -326,13 +351,14 @@ export function CheckoutForm({
             <div className="mb-4 flex items-start gap-3">
               <Checkbox
                 checked={field.value === true}
+                disabled={isPending}
                 id="giftWrap"
                 name={field.name}
                 onBlur={field.onBlur}
                 onCheckedChange={(checked) => {
                   const value = checked === true;
                   field.onChange(value);
-                  giftWrapState?.setGiftWrap(value);
+                  choices?.setGiftWrap(value);
                 }}
                 ref={field.ref}
               />

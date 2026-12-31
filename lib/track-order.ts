@@ -26,6 +26,7 @@ export async function findTrackedOrder(
       total: true,
       giftWrap: true,
       giftWrapFee: true,
+      courier: true,
       courierName: true,
       trackingNumber: true,
       createdAt: true,
@@ -83,6 +84,7 @@ export async function findTrackedOrder(
     total: order.total,
     // The fee only: the gift message is never part of the public lookup.
     giftWrapFee: order.giftWrap ? order.giftWrapFee : 0,
+    courier: order.courier,
     courierName: order.courierName,
     trackingNumber: order.trackingNumber,
     timestamps,

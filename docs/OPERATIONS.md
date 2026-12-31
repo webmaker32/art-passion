@@ -49,6 +49,7 @@ Deploys go through Vercel from the `master` branch. Migrations are a separate, m
    - `20261223120000_add_custom_request_details`: only adds optional columns to `CustomRequest` and the `CustomRequestOption` table with its starter lists. Apply it before the new code goes live: sending and opening custom requests read these.
 
    - `20261225133210_add_email_log`: only adds the `EmailLog` table and its `EmailStatus` enum. Apply it before the new code goes live: without the table no email is sent, but orders and requests still work.
+   - `20261230120000_add_delivery_method_and_courier`: only adds `Order.deliveryMethod` (existing orders become standard), an optional `Order.courier`, and their two enums. Apply it before the new code goes live: checkout and every order page read these.
 
    With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
    ```powershell

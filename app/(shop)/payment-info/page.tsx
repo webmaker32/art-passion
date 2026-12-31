@@ -3,6 +3,7 @@ import { Callout } from "@/components/content/callout";
 import { CtaLink } from "@/components/content/cta";
 import { PageSection, PageShell } from "@/components/content/PageShell";
 import { CopyNumberButton } from "@/components/storefront/copy-number-button";
+import { getUrgentDelivery } from "@/lib/site-config";
 import { contentMetadata } from "@/lib/content/metadata";
 import { formatPakistaniMobile } from "@/lib/phone";
 import {
@@ -33,7 +34,7 @@ export default function PaymentInfoPage() {
 
   const steps = [
     "Add your items to the cart and continue to checkout.",
-    "Enter your delivery details and place the order. Easypaisa wallet transfer is the payment option at checkout.",
+    `Enter your delivery details${getUrgentDelivery() ? ", choose standard or urgent delivery," : ""} and place the order. Easypaisa wallet transfer is the payment option at checkout.`,
     "Note the order number and total shown on the confirmation page.",
     "Open the Easypaisa app and send the exact total to the account details below.",
     "Send us the payment screenshot on WhatsApp with your order number.",

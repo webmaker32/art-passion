@@ -26,6 +26,7 @@ import { formatPrice } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { OrderStatusBadge } from "@/components/admin/order-status-badge";
 import { Chip } from "@/components/admin/chip";
+import { UnpaidWarning, UrgentBadge } from "@/components/admin/urgent-badge";
 import { TableCard } from "@/components/admin/admin-cards";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 import { IconButton, IconButtonLink } from "@/components/admin/icon-button";
@@ -153,9 +154,14 @@ function CustomerAvatar({ name }: { name: string }) {
 }
 
 function StatusChips({ order }: { order: AdminOrderListRow }) {
-  if (order.status === "CANCELLED" || order.status === "REFUNDED") return null;
+  const urgent = order.deliveryMethod === "URGENT";
+  if (order.status === "CANCELLED" || order.status === "REFUNDED") {
+    return urgent ? <Chip>Urgent</Chip> : null;
+  }
   return (
     <>
+      {urgent && <UrgentBadge />}
+      {urgent && order.status === "PENDING" && <UnpaidWarning />}
       {order.status === "PENDING" && order.paymentReportedAt && (
         <Chip tone="gold">Payment reported</Chip>
       )}

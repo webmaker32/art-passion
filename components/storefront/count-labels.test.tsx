@@ -19,12 +19,12 @@ vi.stubGlobal(
 describe("count labels use the singular for one", () => {
   it("names the cart button with 1 item / 2 items", () => {
     const { unmount } = render(
-      <MiniCart cart={{ ...emptyCartView(), itemCount: 1 }} deliveryFee={0} freeDeliveryThreshold={5000} />,
+      <MiniCart cart={{ ...emptyCartView(), itemCount: 1 }} deliveryFee={0} freeDeliveryThreshold={5000} urgentAvailable />,
     );
     expect(screen.getByRole("button", { name: "Shopping cart, 1 item" })).toBeInTheDocument();
     unmount();
 
-    render(<MiniCart cart={{ ...emptyCartView(), itemCount: 2 }} deliveryFee={0} freeDeliveryThreshold={5000} />);
+    render(<MiniCart cart={{ ...emptyCartView(), itemCount: 2 }} deliveryFee={0} freeDeliveryThreshold={5000} urgentAvailable />);
     expect(screen.getByRole("button", { name: "Shopping cart, 2 items" })).toBeInTheDocument();
   });
 

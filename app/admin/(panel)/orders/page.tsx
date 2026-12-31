@@ -39,6 +39,7 @@ const validStatuses = new Set<string>([
   ...Object.values(OrderStatus),
   "ACTIVE",
   "TO_SHIP",
+  "URGENT_NOT_SHIPPED",
   "ALL",
 ]);
 

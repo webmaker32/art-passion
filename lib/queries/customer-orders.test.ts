@@ -22,6 +22,7 @@ const baseOrder = {
   status: "PAID",
   subtotal: 1800,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   giftWrap: false,
   giftWrapFee: 0,
   total: 2150,
@@ -33,6 +34,7 @@ const baseOrder = {
   postalCode: null,
   country: "Pakistan",
   giftNote: null,
+  courier: null,
   courierName: null,
   trackingNumber: null,
   paymentReportedAt: null,
@@ -92,6 +94,26 @@ describe("customer order queries", () => {
     expect(db.order.findFirst).toHaveBeenCalledWith({
       where: { orderNumber: "AP-2026-0099", customerId: "cust_1" },
       include: { items: true },
+    });
+  });
+
+  it("returns the delivery method and courier saved on the order", async () => {
+    currentMock.mockResolvedValue({ id: "cust_1" });
+    db.variant.findMany.mockResolvedValue([]);
+    db.order.findFirst.mockResolvedValue({
+      ...baseOrder,
+      deliveryMethod: "URGENT",
+      courier: "LEOPARDS",
+      courierName: "Leopards Courier",
+      trackingNumber: "LE123456",
+      items: [],
+    });
+
+    expect(await getMyOrder("AP-2026-0010")).toMatchObject({
+      deliveryMethod: "URGENT",
+      courier: "LEOPARDS",
+      courierName: "Leopards Courier",
+      trackingNumber: "LE123456",
     });
   });
 

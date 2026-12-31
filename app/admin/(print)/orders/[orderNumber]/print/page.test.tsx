@@ -37,6 +37,7 @@ const order = {
   cancelledAt: null,
   subtotal: 3600,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 3950,
   customerName: "Ayesha Khan",
   customerEmail: "ayesha@example.com",
@@ -49,6 +50,7 @@ const order = {
   country: "Pakistan",
   giftNote: "Happy birthday!",
   orderNotes: "Call before delivery.",
+  courier: null,
   courierName: null,
   trackingNumber: null,
   stockRestoredAt: null,
@@ -109,6 +111,27 @@ describe("packing slip page", () => {
     expect(html).toContain("Rs");
     expect(html).toContain("3,950");
     expect(html).not.toContain("Message customer on WhatsApp");
+  });
+
+  it("marks an urgent slip clearly, and a standard one not at all", async () => {
+    requireAdminMock.mockResolvedValueOnce("admin-1");
+    getAdminOrderMock.mockResolvedValueOnce({
+      ...order,
+      deliveryMethod: "URGENT",
+      shipping: 550,
+      total: 4150,
+    });
+    const urgent = await renderPage("AP-2026-0007");
+    expect(urgent).toMatch(/<p[^>]*>Urgent<\/p>/);
+    expect(urgent).toMatch(
+      /<dt>Urgent delivery \(Leopards Courier\)<\/dt><dd>Rs.550<\/dd>/,
+    );
+
+    requireAdminMock.mockResolvedValueOnce("admin-1");
+    getAdminOrderMock.mockResolvedValueOnce(order);
+    const standard = await renderPage("AP-2026-0007");
+    expect(standard).not.toMatch(/urgent/i);
+    expect(standard).toContain("Standard delivery (PostEx)");
   });
 
   it("tells the packer to gift wrap and shows the fee and message", async () => {

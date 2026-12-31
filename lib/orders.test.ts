@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -34,6 +34,7 @@ type CreatedOrder = {
   subtotal: number;
   shipping: number;
   total: number;
+  deliveryMethod: string;
   giftWrap: boolean;
   giftWrapFee: number;
   giftNote: string | null;
@@ -180,7 +181,25 @@ import {
   createOrderFromCart,
   getOrderYear,
 } from "@/lib/orders";
-import type { CheckoutFormData } from "@/lib/checkout-schema";
+import { checkoutSchema, type CheckoutFormData } from "@/lib/checkout-schema";
+import { UrgentDeliveryUnavailable } from "@/lib/shipping";
+import {
+  siteConfig,
+  type UrgentDeliverySettings,
+} from "@/lib/site-config";
+
+const mutableConfig = siteConfig as unknown as {
+  urgentDelivery: UrgentDeliverySettings;
+};
+const originalUrgent = mutableConfig.urgentDelivery;
+
+function switchUrgentOff() {
+  mutableConfig.urgentDelivery = { ...originalUrgent, enabled: false };
+}
+
+afterEach(() => {
+  mutableConfig.urgentDelivery = originalUrgent;
+});
 
 const checkoutData: CheckoutFormData = {
   fullName: "A Customer",
@@ -190,6 +209,7 @@ const checkoutData: CheckoutFormData = {
   city: "Lahore",
   province: "Punjab",
   postalCode: "",
+  deliveryMethod: "STANDARD",
   giftWrap: false,
   giftNote: "",
   orderNotes: "",
@@ -239,7 +259,9 @@ function createCart({
 describe("order totals", () => {
   it("uses the current unit price rather than the cart snapshot", () => {
     expect(
-      calculateOrderTotals([{ unitPrice: 1500, quantity: 2 }]),
+      calculateOrderTotals([{ unitPrice: 1500, quantity: 2 }], {
+        deliveryMethod: "STANDARD",
+      }),
     ).toEqual({ subtotal: 3000, shipping: 350, giftWrapFee: 0, total: 3350 });
   });
 
@@ -250,7 +272,7 @@ describe("order totals", () => {
           { unitPrice: 1500, quantity: 2 },
           { unitPrice: 400, quantity: 3 },
         ],
-        { giftWrap: true, giftWrapFee: 100 },
+        { deliveryMethod: "STANDARD", giftWrap: true, giftWrapFee: 100 },
       ),
     ).toEqual({ subtotal: 4200, shipping: 350, giftWrapFee: 100, total: 4650 });
   });
@@ -258,6 +280,7 @@ describe("order totals", () => {
   it("charges nothing for gift wrapping when it is not chosen", () => {
     expect(
       calculateOrderTotals([{ unitPrice: 1500, quantity: 2 }], {
+        deliveryMethod: "STANDARD",
         giftWrap: false,
         giftWrapFee: 100,
       }),
@@ -268,12 +291,14 @@ describe("order totals", () => {
     // 4,950 + 100 wrap would pass the 5,000 threshold if the fee counted.
     expect(
       calculateOrderTotals([{ unitPrice: 4950, quantity: 1 }], {
+        deliveryMethod: "STANDARD",
         giftWrap: true,
         giftWrapFee: 100,
       }),
     ).toEqual({ subtotal: 4950, shipping: 350, giftWrapFee: 100, total: 5400 });
     expect(
       calculateOrderTotals([{ unitPrice: 5000, quantity: 1 }], {
+        deliveryMethod: "STANDARD",
         giftWrap: true,
         giftWrapFee: 100,
       }),
@@ -285,12 +310,55 @@ describe("order totals", () => {
     (fee) => {
       expect(() =>
         calculateOrderTotals([{ unitPrice: 1000, quantity: 1 }], {
+          deliveryMethod: "STANDARD",
           giftWrap: true,
           giftWrapFee: fee,
         }),
       ).toThrow(RangeError);
     },
   );
+});
+
+describe("urgent order totals", () => {
+  it.each([
+    [4999, 5549, 5649],
+    [5000, 5550, 5650],
+    [6000, 6550, 6650],
+  ])(
+    "adds the full Rs 550 to %i, with and without gift wrapping",
+    (unitPrice, plain, wrapped) => {
+      const lines = [{ unitPrice, quantity: 1 }];
+      expect(
+        calculateOrderTotals(lines, { deliveryMethod: "URGENT" }),
+      ).toEqual({
+        subtotal: unitPrice,
+        shipping: 550,
+        giftWrapFee: 0,
+        total: plain,
+      });
+      expect(
+        calculateOrderTotals(lines, {
+          deliveryMethod: "URGENT",
+          giftWrap: true,
+          giftWrapFee: 100,
+        }),
+      ).toEqual({
+        subtotal: unitPrice,
+        shipping: 550,
+        giftWrapFee: 100,
+        total: wrapped,
+      });
+    },
+  );
+
+  it("gives no total at all when urgent delivery is switched off", () => {
+    switchUrgentOff();
+    expect(() =>
+      calculateOrderTotals([{ unitPrice: 6000, quantity: 1 }], {
+        deliveryMethod: "URGENT",
+      }),
+    ).toThrow(UrgentDeliveryUnavailable);
+  });
 });
 
 describe("order numbers", () => {
@@ -326,6 +394,81 @@ describe("order creation", () => {
     expect(order?.items.create[0]?.unitPrice).toBe(1500);
     expect(order?.giftWrap).toBe(false);
     expect(order?.giftWrapFee).toBe(0);
+    expect(order?.deliveryMethod).toBe("STANDARD");
+  });
+
+  it.each([
+    [1500, 3000],
+    [3000, 6000],
+  ])(
+    "saves an urgent order at Rs 550 delivery for items of %i",
+    async (currentPrice, subtotal) => {
+      database.cart = createCart({ currentPrice });
+
+      const result = await createOrderFromCart(
+        { ...checkoutData, deliveryMethod: "URGENT", giftWrap: true },
+        "cart-1",
+      );
+
+      expect(result.status).toBe("created");
+      expect(database.orderRows[0]).toMatchObject({
+        deliveryMethod: "URGENT",
+        subtotal,
+        shipping: 550,
+        giftWrapFee: 100,
+        total: subtotal + 550 + 100,
+      });
+    },
+  );
+
+  it("rejects an urgent order and saves nothing once urgent is switched off", async () => {
+    switchUrgentOff();
+
+    const result = await createOrderFromCart(
+      { ...checkoutData, deliveryMethod: "URGENT" },
+      "cart-1",
+    );
+
+    expect(result).toEqual({ status: "rejected", reason: "urgent" });
+    expect(database.orderRows).toHaveLength(0);
+    expect(database.variants.get("variant-1")).toBe(5);
+    expect(database.counter).toBe(0);
+    expect(database.cart?.items).toHaveLength(1);
+  });
+
+  it("still returns an urgent order that was saved before the switch-off", async () => {
+    const urgent = { ...checkoutData, deliveryMethod: "URGENT" as const };
+    const first = await createOrderFromCart(urgent, "cart-1");
+    expect(first.status).toBe("created");
+    switchUrgentOff();
+
+    expect(await createOrderFromCart(urgent, "cart-1")).toEqual({
+      status: "duplicate",
+      orderNumber: first.status === "created" ? first.orderNumber : "",
+    });
+    expect(database.orderRows).toHaveLength(1);
+    expect(database.orderRows[0]).toMatchObject({
+      deliveryMethod: "URGENT",
+      shipping: 550,
+    });
+  });
+
+  it("saves a form sent without a delivery method as standard", async () => {
+    // A page opened before the choice existed sends no method.
+    const { deliveryMethod, ...older } = checkoutData;
+    expect(deliveryMethod).toBe("STANDARD");
+
+    const result = await createOrderFromCart(
+      checkoutSchema.parse(older),
+      "cart-1",
+    );
+
+    expect(result.status).toBe("created");
+    expect(database.orderRows[0]).toMatchObject({
+      deliveryMethod: "STANDARD",
+      shipping: 350,
+      total: 2350,
+    });
   });
 
   it("stores the server's gift wrap fee and adds it to the total", async () => {

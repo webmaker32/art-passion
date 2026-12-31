@@ -1,6 +1,6 @@
 import "server-only";
 
-import { OrderStatus, Prisma } from "@/generated/prisma/client";
+import { OrderStatus, Prisma, type DeliveryMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getKarachiDayStart, getKarachiMonthStart } from "@/lib/admin-datetime";
 import { normalizePakistaniPhone } from "@/lib/phone";
@@ -20,6 +20,13 @@ export const ACTIVE_ORDER_STATUSES: OrderStatus[] = [
 /** Read-only "To ship" tab: paid and processing orders to pack and dispatch. */
 export const TO_SHIP_STATUSES: OrderStatus[] = ["PAID", "PROCESSING"];
 
+/** "Urgent, not shipped" tab. Unpaid orders are included and clearly marked. */
+export const NOT_SHIPPED_STATUSES: OrderStatus[] = [
+  "PENDING",
+  "PAID",
+  "PROCESSING",
+];
+
 export const ADMIN_ORDERS_PAGE_SIZE = 20;
 
 /** Search terms are capped so one request cannot scan unbounded text. */
@@ -29,7 +36,12 @@ const DAY_MS = 86_400_000;
 
 export type AdminOrderDateRange = "7d" | "30d" | "all";
 
-export type AdminOrderStatusTab = OrderStatus | "ACTIVE" | "TO_SHIP" | "ALL";
+export type AdminOrderStatusTab = 
+  | OrderStatus
+  | "ACTIVE"
+  | "TO_SHIP"
+  | "URGENT_NOT_SHIPPED"
+  | "ALL";
 
 export type AdminOrderListFilters = {
   status?: AdminOrderStatusTab;
@@ -48,6 +60,7 @@ export type AdminOrderListRow = {
   total: number;
   shipping: number;
   status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
   paymentReportedAt: Date | null;
   itemCount: number;
   /** First three items, each with the product thumbnail when available. */
@@ -79,6 +92,9 @@ function buildListWhere(
     where.status = { in: ACTIVE_ORDER_STATUSES };
   } else if (filters.status === "TO_SHIP") {
     where.status = { in: TO_SHIP_STATUSES };
+  } else if (filters.status === "URGENT_NOT_SHIPPED") {
+    where.status = { in: NOT_SHIPPED_STATUSES };
+    where.deliveryMethod = "URGENT";
   } else if (filters.status && filters.status !== "ALL") {
     where.status = filters.status;
   }
@@ -128,6 +144,7 @@ const listSelect = {
   total: true,
   shipping: true,
   status: true,
+  deliveryMethod: true,
   paymentReportedAt: true,
   items: {
     orderBy: { id: "asc" },
@@ -196,6 +213,7 @@ async function withItemThumbnails(
       total: row.total,
       shipping: row.shipping,
       status: row.status,
+      deliveryMethod: row.deliveryMethod,
       paymentReportedAt: row.paymentReportedAt,
       itemCount: row.items.length,
       items,
@@ -229,7 +247,7 @@ export async function listAdminOrders(
     NOT: { status: "PENDING", paymentReportedAt: { not: null } },
   };
 
-  const [total, statusGroups, priorityCount] = await Promise.all([
+  const [total, statusGroups, priorityCount, urgentNotShipped] = await Promise.all([
     prisma.order.count({ where }),
     // Tab counts honour search/date/payment filters but not the status tab.
     prisma.order.groupBy({
@@ -240,6 +258,9 @@ export async function listAdminOrders(
     prioritizeReported
       ? prisma.order.count({ where: priorityWhere })
       : Promise.resolve(0),
+    prisma.order.count({
+      where: buildListWhere({ ...filters, status: "URGENT_NOT_SHIPPED" }, now),
+    }),
   ]);
 
   let rows: ListOrderRow[];
@@ -289,6 +310,7 @@ export async function listAdminOrders(
   ) as AdminOrderStatusCounts;
   counts.ACTIVE = 0;
   counts.TO_SHIP = 0;
+  counts.URGENT_NOT_SHIPPED = urgentNotShipped;
   counts.ALL = 0;
   for (const group of statusGroups) {
     counts[group.status] = group._count._all;
@@ -394,6 +416,8 @@ export const adminOrderDetailSelect = {
   country: true,
   giftNote: true,
   orderNotes: true,
+  deliveryMethod: true,
+  courier: true,
   courierName: true,
   trackingNumber: true,
   stockRestoredAt: true,

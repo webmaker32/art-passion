@@ -37,6 +37,12 @@ export const checkoutSchema = z
     city: z.string().trim().min(2, "Enter your city.").max(100),
     province: z.string().trim().min(2, "Enter your province.").max(100),
     postalCode: optionalText(20),
+    // The choice only. The fee is worked out on the server, and .strict()
+    // below refuses any fee or total sent with the form.
+    deliveryMethod: z
+      .enum(["STANDARD", "URGENT"], "Choose a delivery method.")
+      .optional()
+      .default("STANDARD"),
     giftWrap: z.boolean().optional().default(false),
     // Shown to customers and staff as the gift message. Plain text only:
     // pages and emails escape it, and control characters are refused.

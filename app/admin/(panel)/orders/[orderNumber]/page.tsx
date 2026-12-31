@@ -13,13 +13,25 @@ import {
 } from "@/lib/customisation";
 import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
-import { buildWhatsAppLink } from "@/lib/whatsapp";
+import {
+  buildStatusUpdateWhatsAppMessage,
+  buildWhatsAppLink,
+} from "@/lib/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
 import { OrderStatusBadge } from "@/components/admin/order-status-badge";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SectionCard } from "@/components/admin/admin-cards";
 import { Chip } from "@/components/admin/chip";
+import { TrackingCorrection } from "@/components/admin/tracking-correction";
+import { UnpaidWarning, UrgentBadge } from "@/components/admin/urgent-badge";
+import { OrderTracking } from "@/components/storefront/order-tracking";
+import { ORDER_EVENT_TRACKING_CORRECTED } from "@/lib/admin-orders";
+import {
+  defaultCourier,
+  DELIVERY_METHOD_LABELS,
+  deliveryRowLabel,
+} from "@/lib/delivery";
 import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
 import { OrderStatusTimeline } from "@/components/admin/order-status-timeline";
 import { ItemThumbnail } from "@/components/admin/item-thumbnail";
@@ -106,6 +118,12 @@ export default async function AdminOrderDetailPage({
     number: order.customerPhone,
     message: whatsappMessage,
   });
+  const statusUpdateHref = buildWhatsAppLink({
+    number: order.customerPhone,
+    message: buildStatusUpdateWhatsAppMessage(order),
+  });
+  const canCorrectTracking =
+    order.status === "SHIPPED" || order.status === "DELIVERED";
 
   return (
     <div className="space-y-6">
@@ -114,6 +132,9 @@ export default async function AdminOrderDetailPage({
         description={`Placed ${formatAdminDateTime(order.createdAt)} (Asia/Karachi)`}
         actions={
           <>
+            {order.deliveryMethod === "URGENT" && <UrgentBadge />}
+            {order.deliveryMethod === "URGENT" &&
+              order.status === "PENDING" && <UnpaidWarning />}
             <OrderStatusBadge status={order.status} />
             <Link
               className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -165,7 +186,7 @@ export default async function AdminOrderDetailPage({
             <dl className="mt-3 space-y-1 text-sm">
               <DetailRow label="Subtotal" value={formatPrice(order.subtotal)} />
               <DetailRow
-                label="Delivery"
+                label={deliveryRowLabel(order.deliveryMethod)}
                 value={order.shipping ? formatPrice(order.shipping) : "Free"}
               />
               {order.giftWrap && (
@@ -271,8 +292,10 @@ export default async function AdminOrderDetailPage({
         <aside className="order-first min-w-0 space-y-6 lg:order-none">
           <SectionCard title="Status">
             <OrderStatusPanel
+              deliveryMethod={order.deliveryMethod}
               orderNumber={order.orderNumber}
               status={order.status}
+              whatsappHref={statusUpdateHref}
             />
           </SectionCard>
 
@@ -292,13 +315,15 @@ export default async function AdminOrderDetailPage({
                     <p className="text-sm font-medium">
                       {event.fromStatus && event.toStatus
                         ? `${event.fromStatus} → ${event.toStatus}`
-                        : event.type}
+                        : event.type === ORDER_EVENT_TRACKING_CORRECTED
+                          ? "Tracking details corrected"
+                          : event.type}
                     </p>
                     <p className="text-muted-foreground text-xs">
                       {formatAdminDateTime(event.createdAt)}
                     </p>
                     {event.note && (
-                      <p className="text-muted-foreground mt-1 text-sm">
+                      <p className="text-muted-foreground mt-1 text-sm break-words">
                         {event.note}
                       </p>
                     )}
@@ -310,9 +335,42 @@ export default async function AdminOrderDetailPage({
 
           <SectionCard title="Tracking">
             <dl className="divide-y text-sm">
-              <DetailRow label="Courier" value={order.courierName ?? "—"} />
-              <DetailRow label="Tracking" value={order.trackingNumber ?? "—"} />
+              <DetailRow
+                label="Customer chose"
+                value={DELIVERY_METHOD_LABELS[order.deliveryMethod]}
+              />
             </dl>
+            <div className="mt-3">
+              {order.courierName || order.trackingNumber ? (
+                <OrderTracking
+                  courier={order.courier}
+                  courierName={order.courierName}
+                  trackingNumber={order.trackingNumber}
+                />
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  No courier details yet.
+                </p>
+              )}
+            </div>
+            {canCorrectTracking && (
+              <TrackingCorrection
+                current={{
+                  // An order from before the list keeps its typed name.
+                  courier:
+                    order.courier ??
+                    (order.courierName
+                      ? "OTHER"
+                      : defaultCourier(order.deliveryMethod)),
+                  courierName:
+                    order.courier === null || order.courier === "OTHER"
+                      ? (order.courierName ?? "")
+                      : "",
+                  trackingNumber: order.trackingNumber ?? "",
+                }}
+                orderNumber={order.orderNumber}
+              />
+            )}
           </SectionCard>
         </aside>
       </div>

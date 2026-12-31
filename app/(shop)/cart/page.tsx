@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { getCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { calculateShippingFee } from "@/lib/shipping";
-import { siteConfig } from "@/lib/site-config";
+import { getUrgentDelivery, siteConfig } from "@/lib/site-config";
 import { buildCartWhatsAppMessage } from "@/lib/cart-whatsapp";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
@@ -26,7 +26,7 @@ export const metadata = {
 
 export default async function CartPage() {
   const cart = await getCart();
-  const shipping = calculateShippingFee(cart.subtotal);
+  const shipping = calculateShippingFee(cart.subtotal, "STANDARD");
   const total = cart.subtotal + shipping;
   const whatsappHref = buildWhatsAppLink({
     number: process.env.WHATSAPP_NUMBER,
@@ -170,6 +170,7 @@ export default async function CartPage() {
               deliveryFee={shipping}
               subtotal={cart.subtotal}
               threshold={siteConfig.freeDeliveryThreshold}
+              urgentAvailable={getUrgentDelivery() !== null}
             />
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between gap-4">

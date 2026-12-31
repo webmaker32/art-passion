@@ -28,15 +28,18 @@ const shippingSections: PolicyPageSection[] = [
     content: (
       <>
         <p>
-          Delivery is a flat {formatPrice(siteConfig.deliveryFee)} per order
-          anywhere in Pakistan. Orders of{" "}
-          {formatPrice(siteConfig.freeDeliveryThreshold)} or more are delivered
-          free.
+          {policyText.urgentCharge() ? "Standard delivery" : "Delivery"} is a
+          flat {formatPrice(siteConfig.deliveryFee)} per order anywhere in
+          Pakistan. It is free on orders of{" "}
+          {formatPrice(siteConfig.freeDeliveryThreshold)} or more.
         </p>
-        <p>
-          The delivery charge is added automatically at checkout, and the full
-          total is shown before you place the order.
-        </p>
+        {policyText.urgentCharge() && (
+          <p>
+            {policyText.urgentCharge()} For custom orders, urgent delivery is
+            agreed by message.
+          </p>
+        )}
+        <p>{policyText.deliveryAtCheckout()}</p>
       </>
     ),
   },
@@ -52,7 +55,8 @@ const shippingSections: PolicyPageSection[] = [
       <>
         <p>
           Check your order status with your order number and checkout phone
-          number. Courier details appear when they are available.
+          number. Courier details, and a link to the courier&apos;s website if
+          there is one, appear when they are available.
         </p>
         <CtaLink href="/track-order" variant="outline">
           <PackageSearch aria-hidden="true" className="size-5" />

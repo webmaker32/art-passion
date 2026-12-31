@@ -116,6 +116,7 @@ const actions: Array<[string, string, () => Promise<Record<string, unknown>>, un
   ["admin-orders", "markOrderPaid", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001" }]],
   ["admin-orders", "markOrderProcessing", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001" }]],
   ["admin-orders", "shipOrder", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001" }]],
+  ["admin-orders", "correctTracking", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001", courier: "POSTEX" }]],
   ["admin-orders", "markOrderDelivered", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001" }]],
   ["admin-orders", "cancelOrder", () => import("@/actions/admin-orders"), [{ orderNumber: "AP-2026-0001" }]],
   ["admin-products", "saveAdminProduct", () => import("@/actions/admin-products"), [{}]],

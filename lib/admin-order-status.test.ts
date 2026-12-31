@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   allowedNextStatuses,
   canTransitionOrderStatus,
+  shipOrderSchema,
 } from "@/lib/admin-order-status";
 
 describe("order status transitions", () => {
@@ -106,5 +107,58 @@ describe("allowedNextStatuses", () => {
     expect(allowedNextStatuses("DELIVERED")).toEqual([]);
     expect(allowedNextStatuses("CANCELLED")).toEqual([]);
     expect(allowedNextStatuses("REFUNDED")).toEqual([]);
+  });
+});
+
+describe("shipOrderSchema", () => {
+  const orderNumber = "AP-2026-0001";
+
+  it.each([
+    ["POSTEX", "PostEx"],
+    ["LEOPARDS", "Leopards Courier"],
+  ])("saves the shop's own name for %s, whatever was typed", (courier, name) => {
+    expect(
+      shipOrderSchema.parse({
+        orderNumber,
+        courier,
+        courierName: "Something else",
+        trackingNumber: " TRK-1 ",
+      }),
+    ).toEqual({
+      orderNumber,
+      courier,
+      courierName: name,
+      trackingNumber: "TRK-1",
+    });
+  });
+
+  it("keeps the typed name for another courier", () => {
+    expect(
+      shipOrderSchema.parse({ orderNumber, courier: "OTHER", courierName: " TCS " }),
+    ).toEqual({
+      orderNumber,
+      courier: "OTHER",
+      courierName: "TCS",
+      trackingNumber: null,
+    });
+  });
+
+  it.each([undefined, "", "   "])(
+    "asks for a name when the other courier's name is %j",
+    (courierName) => {
+      const result = shipOrderSchema.safeParse({
+        orderNumber,
+        courier: "OTHER",
+        courierName,
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.message).toBe("Type the courier's name.");
+    },
+  );
+
+  it.each([undefined, "TCS", "postex"])("refuses the courier %j", (courier) => {
+    const result = shipOrderSchema.safeParse({ orderNumber, courier });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Choose a courier.");
   });
 });

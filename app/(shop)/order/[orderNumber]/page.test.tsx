@@ -31,6 +31,7 @@ const order = {
   accessTokenHash: "a".repeat(64),
   subtotal: 3600,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 3950,
   customerName: "Ayesha Khan",
   customerPhone: "+923001234567",
@@ -42,6 +43,7 @@ const order = {
   country: "Pakistan",
   giftNote: null,
   orderNotes: null,
+  courier: null,
   courierName: null,
   trackingNumber: null,
   paymentReference: null,
@@ -147,6 +149,31 @@ describe("order confirmation page", () => {
       }),
     );
     expect(html).toContain("Thank you, Ayesha Khan");
+  });
+
+  it("labels an urgent order from the saved row and links to the courier without the token", async () => {
+    const token = "b".repeat(64);
+    findOrderMock.mockResolvedValue({
+      ...order,
+      status: "SHIPPED",
+      deliveryMethod: "URGENT",
+      shipping: 550,
+      total: 4150,
+      courier: "LEOPARDS",
+      courierName: "Leopards Courier",
+      trackingNumber: "LE123456",
+    });
+    selectTokenMock.mockReturnValue(token);
+
+    const html = await renderPage(token);
+
+    expect(html).toMatch(
+      /Urgent delivery \(Leopards Courier\)<\/dt><dd[^>]*>Rs.550<\/dd>/,
+    );
+    const link = html.match(/<a[^>]*leopardscourier[^>]*>/)?.[0];
+    expect(link).toContain('href="https://pk.leopardscourier.com/tracking"');
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(link).not.toContain(token);
   });
 
   it("shows gift wrapping and the gift message, escaped, on the confirmation", async () => {

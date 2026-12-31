@@ -1,3 +1,5 @@
+import type { Courier, OrderStatus } from "@/generated/prisma/client";
+import { trackingLink } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
 import type { CartView } from "@/lib/cart-types";
 import { formatPakistaniMobile } from "@/lib/phone";
@@ -35,6 +37,30 @@ export function buildOrderPaymentWhatsAppMessage({
     `Name: ${customerName}`,
     `Total: ${total}`,
     "I have attached the payment screenshot.",
+  ].join("\n");
+}
+
+/** Tells the customer about a status change when the email did not reach them. */
+export function buildStatusUpdateWhatsAppMessage(order: {
+  orderNumber: string;
+  status: OrderStatus;
+  courier: Courier | null;
+  courierName: string | null;
+  trackingNumber: string | null;
+}): string {
+  const hello = `Hello, this is Art Passion about your order ${order.orderNumber}.`;
+  if (order.status !== "SHIPPED") {
+    return `${hello}\nWe have received your payment. Thank you!`;
+  }
+  const link = trackingLink(order.courier, order.trackingNumber);
+  return [
+    hello,
+    "Your order is on its way.",
+    ...(order.courierName ? [`Courier: ${order.courierName}`] : []),
+    ...(order.trackingNumber
+      ? [`Tracking number: ${order.trackingNumber}`]
+      : []),
+    ...(link ? [`${link.label}: ${link.href}`] : []),
   ].join("\n");
 }
 

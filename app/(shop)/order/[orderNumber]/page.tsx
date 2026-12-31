@@ -18,6 +18,7 @@ import {
   orderStatusLabels,
 } from "@/components/storefront/order-status-tracker";
 import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
+import { OrderTracking } from "@/components/storefront/order-tracking";
 import { CustomisationList } from "@/components/storefront/customisation-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
   customisationLines,
   readCustomisationSummary,
 } from "@/lib/customisation";
+import { deliveryRowLabel } from "@/lib/delivery";
 import { formatPrice, pluralize } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import {
@@ -252,7 +254,9 @@ export default async function OrderConfirmationPage({
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">Delivery</dt>
+                  <dt className="text-muted-foreground">
+                    {deliveryRowLabel(order.deliveryMethod)}
+                  </dt>
                   <dd className="font-semibold">
                     {order.shipping ? formatPrice(order.shipping) : "Free"}
                   </dd>
@@ -321,11 +325,13 @@ export default async function OrderConfirmationPage({
                       />
                       Tracking
                     </h3>
-                    <p className="text-muted-foreground mt-1.5 text-sm leading-6">
-                      {[order.courierName, order.trackingNumber]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <div className="mt-1.5">
+                      <OrderTracking
+                        courier={order.courier}
+                        courierName={order.courierName}
+                        trackingNumber={order.trackingNumber}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

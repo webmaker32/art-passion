@@ -24,6 +24,7 @@ import {
   findOrdersWithSamePaymentReference,
   getAdminOrdersSummary,
   listAdminOrders,
+  NOT_SHIPPED_STATUSES,
   TO_SHIP_STATUSES,
 } from "@/lib/queries/admin-orders";
 import { REVENUE_STATUSES } from "@/lib/queries/admin-dashboard";
@@ -42,7 +43,8 @@ beforeEach(() => {
 
 describe("listAdminOrders", () => {
   it("lists newest first with bounded pagination and aggregated tab counts", async () => {
-    // Count calls in order: page total, then reported-pending priority count.
+    // Count calls in order: page total, reported-pending priority count, then
+    // the "Urgent, not shipped" tab count.
     db.order.count.mockResolvedValueOnce(45).mockResolvedValueOnce(0);
     db.order.groupBy.mockResolvedValue([
       { status: "PENDING", _count: { _all: 2 } },
@@ -202,8 +204,9 @@ describe("To ship tab", () => {
     expect(result.counts.TO_SHIP).toBe(3);
     expect(result.counts.ACTIVE).toBe(7);
     expect(result.counts.ALL).toBe(7);
-    // No reported-pending priority reads on the combined tab.
-    expect(db.order.count).toHaveBeenCalledTimes(1);
+    // The page total and the urgent tab count: no reported-pending priority
+    // reads on the combined tab.
+    expect(db.order.count).toHaveBeenCalledTimes(2);
     expect(db.order.findMany).toHaveBeenCalledTimes(1);
   });
 
@@ -220,6 +223,50 @@ describe("To ship tab", () => {
   it("counts zero to-ship orders on an empty shop", async () => {
     const result = await listAdminOrders({ status: "TO_SHIP" }, NOW);
     expect(result.counts.TO_SHIP).toBe(0);
+  });
+});
+
+describe("Urgent, not shipped tab", () => {
+  const urgentWhere = {
+    status: { in: ["PENDING", "PAID", "PROCESSING"] },
+    deliveryMethod: "URGENT",
+  };
+
+  it("lists only urgent orders that are not shipped, cancelled or refunded", async () => {
+    await listAdminOrders({ status: "URGENT_NOT_SHIPPED" }, NOW);
+
+    expect(NOT_SHIPPED_STATUSES).toEqual(["PENDING", "PAID", "PROCESSING"]);
+    const listCall = db.order.findMany.mock.calls[0]?.[0];
+    expect(listCall.where).toEqual(urgentWhere);
+    expect(listCall.select.deliveryMethod).toBe(true);
+  });
+
+  it("counts them on every tab, with the same search", async () => {
+    // Page total, then the urgent count: Shipped has no priority count.
+    db.order.count.mockResolvedValueOnce(9).mockResolvedValueOnce(3);
+
+    const result = await listAdminOrders(
+      { status: "SHIPPED", search: "AP-2026" },
+      NOW,
+    );
+
+    expect(result.total).toBe(9);
+    expect(result.counts.URGENT_NOT_SHIPPED).toBe(3);
+    const listWhere = db.order.findMany.mock.calls[0]?.[0].where;
+    expect(db.order.count.mock.calls[1]?.[0].where).toEqual({
+      ...urgentWhere,
+      OR: listWhere.OR,
+    });
+  });
+
+  it("does not limit the other tabs to urgent orders", async () => {
+    await listAdminOrders({ status: "TO_SHIP" }, NOW);
+    expect(
+      db.order.findMany.mock.calls[0]?.[0].where.deliveryMethod,
+    ).toBeUndefined();
+    expect(
+      db.order.groupBy.mock.calls[0]?.[0].where.deliveryMethod,
+    ).toBeUndefined();
   });
 });
 
@@ -253,7 +300,8 @@ describe("ordering and tiebreak", () => {
 
   it("does not prioritise on tabs other than Active and Pending", async () => {
     await listAdminOrders({ status: "SHIPPED" }, NOW);
-    expect(db.order.count).toHaveBeenCalledTimes(1);
+    // The page total and the urgent tab count only.
+    expect(db.order.count).toHaveBeenCalledTimes(2);
     expect(db.order.findMany).toHaveBeenCalledTimes(1);
     expect(db.order.findMany.mock.calls[0]?.[0].where.status).toBe("SHIPPED");
   });

@@ -102,6 +102,8 @@ export async function processCheckout(
         review: "Your cart has changed. Review it before placing the order.",
         stock:
           "Stock changed while placing the order. Review your cart and try again.",
+        urgent:
+          "Urgent delivery is not available right now. Choose standard delivery, check the new total and try again.",
       }[result.reason];
       return { success: false, message };
     }

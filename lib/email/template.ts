@@ -1,3 +1,5 @@
+import type { DeliveryMethod } from "@/generated/prisma/client";
+import { deliveryRowLabel } from "@/lib/delivery";
 import { customisationLines, readCustomisationSummary } from "@/lib/customisation";
 import type { EmailMessage } from "@/lib/email/send-email";
 import { formatPrice } from "@/lib/format";
@@ -23,6 +25,7 @@ export type OwnerEmailOrder = {
   paymentMethod: string;
   subtotal: number;
   shipping: number;
+  deliveryMethod: DeliveryMethod;
   total: number;
   /** Older orders have giftWrap false and giftWrapFee 0. */
   giftWrap: boolean;
@@ -92,7 +95,9 @@ export function buildOwnerNewOrderEmail(
   order: OwnerEmailOrder,
   options: { adminOrderUrl: string },
 ): EmailMessage {
-  const subject = `New order ${order.orderNumber}, ${rupees(order.total)}`;
+  const urgent = order.deliveryMethod === "URGENT";
+  const deliveryLabel = deliveryRowLabel(order.deliveryMethod);
+  const subject = `${urgent ? "URGENT: " : ""}New order ${order.orderNumber}, ${rupees(order.total)}`;
   const placedAt = formatPlacedAt(order.createdAt);
   const status = statusLabel(order.status);
   const payment = paymentLabel(order.paymentMethod);
@@ -160,6 +165,7 @@ export function buildOwnerNewOrderEmail(
   <body style="margin: 0; padding: 24px; background-color: #f4f1ea; font-family: Helvetica, Arial, sans-serif;">
     <div style="max-width: 600px; margin: 0 auto; padding: 24px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;">
       <p style="margin: 0 0 4px; color: #6b7280; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;">Art Passion</p>
+      ${urgent ? `<p style="display: inline-block; margin: 8px 0; padding: 4px 12px; background-color: #9f1239; border-radius: 6px; color: #ffffff; font-size: 14px; font-weight: 700;">URGENT</p>` : ""}
       <h1 style="margin: 0; color: #0a3533; font-size: 22px;">New order ${escapeHtml(order.orderNumber)}</h1>
       <p style="margin: 8px 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(rupees(order.total))} &middot; ${escapeHtml(status)}</p>
       <p style="margin: 4px 0 0; color: #4b5563; font-size: 14px;">Placed ${escapeHtml(placedAt)}</p>
@@ -191,7 +197,7 @@ export function buildOwnerNewOrderEmail(
       <table role="presentation" style="width: 100%; border-collapse: collapse; margin-top: 12px;">
         <tbody>
           ${detail("Subtotal", rupees(order.subtotal))}
-          ${detail("Delivery", rupees(order.shipping))}
+          ${detail(deliveryLabel, rupees(order.shipping))}
           ${order.giftWrap ? detail("Gift wrapping", rupees(order.giftWrapFee)) : ""}
           ${detail("Total", rupees(order.total))}
         </tbody>
@@ -209,6 +215,7 @@ ${notesHtml}
 </html>`;
 
   const text = [
+    ...(urgent ? ["URGENT"] : []),
     `New order ${order.orderNumber}`,
     `Total: ${rupees(order.total)}`,
     `Status: ${status}`,
@@ -228,7 +235,7 @@ ${notesHtml}
     ]),
     "",
     `Subtotal: ${rupees(order.subtotal)}`,
-    `Delivery: ${rupees(order.shipping)}`,
+    `${deliveryLabel}: ${rupees(order.shipping)}`,
     ...(order.giftWrap ? [`Gift wrapping: ${rupees(order.giftWrapFee)}`] : []),
     `Total: ${rupees(order.total)}`,
     ...notes.flatMap((note) => ["", `${note.heading}: ${note.body}`]),

@@ -26,7 +26,7 @@ import {
 import { getSiteUrl } from "@/lib/seo/site-url";
 import { formatPrice } from "@/lib/format";
 import { buildLaunchChecklist } from "@/lib/queries/admin-dashboard";
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig, type UrgentDeliverySettings } from "@/lib/site-config";
 
 function read(file: string): string {
   return fs.readFileSync(path.join(process.cwd(), file), "utf8");
@@ -66,11 +66,11 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (re-approved 29 December 2026)", () => {
-  it("is approved by the owner and dated 29 December 2026", () => {
+describe("owner's final policy document (31 December 2026)", () => {
+  it("is dated 31 December 2026 and approved by the owner", () => {
+    expect(legalLastUpdated).toBe("31 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-31");
     expect(ownerApprovedPolicyText).toBe(true);
-    expect(legalLastUpdated).toBe("29 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-29");
   });
 
   it("tells shoppers about the visitor statistics", () => {
@@ -134,7 +134,7 @@ describe("owner's final policy document (re-approved 29 December 2026)", () => {
           "**What we access:** your name, your email address and whether Google has verified it, and your Google account number (a unique ID). Google may also include your profile picture and language in what it sends us, but we do not use or save them. We do not ask for access to your Gmail, contacts, calendar, files or anything else in your Google account.",
           "**How we use it:** to create your Art Passion account, log you in, link Google to an account you already have with the same email address, show your orders, fill in your name and email address in your account and at checkout, process orders you place, send you emails about your order or account, recognise the shop owner's own account, and keep accounts secure. We do not use it for anything else.",
           "**How we store and protect it:** your name, email address and Google account number are saved in our database. Information travels between your browser and our website over an encrypted (HTTPS) connection, and only the shop owner, the developer who looks after the website, and the services that run our website can access it. We never receive your Google password, and we do not save the access tokens Google sends us.",
-          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to our courier with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
+          "**Who we share it with:** only the services we need to run the shop (our website host, database, email service (Gmail), security services, and WhatsApp if we message each other there), the developer who looks after the website, or the authorities if Pakistani law requires it. If you place an order, the name on your order goes to the courier that delivers it, with your phone number and address. We do not sell Google user data. We do not use it or share it for advertising, credit checks, or training artificial intelligence.",
           "**How long we keep it:** in your account, until you delete it. Orders, custom requests and emails can keep your name and email address for longer, as explained below. Copies in our database backups are removed when those backups are deleted.",
           "**How to delete it:** choose Delete my account in My account, under Details, or message us and we will delete it for you. This deletes your account, with its saved name, email address and Google account number. Orders and custom requests you sent us keep the name and email address you gave with them. We keep order records for 6 months, and custom requests as described in the section on how long we keep details. Emails already sent stay in our Gmail until we delete them. You can also remove Art Passion's access at any time in your Google Account, at myaccount.google.com/connections. This does not delete your Art Passion account.",
         ],
@@ -170,7 +170,10 @@ describe("owner's final policy document (re-approved 29 December 2026)", () => {
   it("keeps the document's key sentences word for word", () => {
     for (const sentence of [
       "We never ask for card details, and we never ask for your Easypaisa PIN, password or one-time code. Never share these with anyone.",
-      "your name, phone number and address go to our courier, PostEx, so they can deliver your parcel.",
+      "Couriers: your name, phone number and address go to the courier that delivers your parcel. This is PostEx for standard delivery and Leopards Courier for urgent delivery. If we use another courier, it gets the same details.",
+      "Tracking links: a tracking link opens the courier's own website, under its own privacy policy. A PostEx link has your tracking number in it.",
+      "what you ordered, the total, your delivery choice, whether you chose gift wrapping, and any gift message;",
+      "pack and deliver your parcel, show its tracking details on your order pages, send them to you by email if you gave an email address and, if you like, on WhatsApp;",
       "Some of them keep data on servers outside Pakistan.",
       "Orders: 6 months, for accounts and tax.",
       "Custom requests we do not accept, and their photos: up to 12 months. We delete them, photos included, whenever you ask.",
@@ -184,7 +187,7 @@ describe("owner's final policy document (re-approved 29 December 2026)", () => {
       "Message us before you send anything back. Parcels sent without contacting us first may not be accepted.",
       "You can cancel a custom order before work starts, and your advance is refunded in full.",
       "Because everything is handmade, small differences in colour, stitching, shape or finish are normal. They are not faults.",
-      "Delivery charges are not refunded once an order has been sent. Gift wrapping charges are refunded.",
+      "If an order is cancelled before it is sent, the delivery charge is refunded with the rest. Delivery charges are not refunded once an order has been sent. This is the same for standard and urgent delivery. Custom orders follow the custom order rules above. Gift wrapping charges are refunded.",
     ]) {
       expect(exchangeText).toContain(sentence);
     }
@@ -208,7 +211,7 @@ describe("policy wording", () => {
 
   it("says where tracking is shown and that WhatsApp is optional", () => {
     expect(policyText.dispatch()).toContain(
-      "Tracking details are shown on the Track order page and can also be sent to you on WhatsApp.",
+      "Tracking details are shown on the Track order page, and in the email we send when your order is on its way, if you gave an email address. They can also be sent to you on WhatsApp.",
     );
     expect(policyText.dispatch()).not.toContain("When tracking is available");
     for (const page of [
@@ -265,7 +268,7 @@ describe("policy wording", () => {
 
   it("states the confirmed refund rule and nothing wider", () => {
     expect(policyText.refunds).toBe(
-      "Refunds apply only to an advance for a custom order cancelled before work starts and to gift wrapping charges. We send refunds to your Easypaisa account within 7 days. Please tell us the Easypaisa number and account name the refund should go to. Delivery charges are not refunded once an order has been sent. Gift wrapping charges are refunded.",
+      "Refunds apply only to an advance for a custom order cancelled before work starts, to gift wrapping charges, to an order that is cancelled before it is sent, and to an item that becomes unavailable if we cannot agree on a replacement. We send refunds to your Easypaisa account within 7 days. Please tell us the Easypaisa number and account name the refund should go to. If an order is cancelled before it is sent, the delivery charge is refunded with the rest. Delivery charges are not refunded once an order has been sent. This is the same for standard and urgent delivery. Custom orders follow the custom order rules above. Gift wrapping charges are refunded.",
     );
     // Only the refund, custom-order and unavailable-item rules talk about refunds.
     const withoutRefundRules = allPolicyText
@@ -275,9 +278,9 @@ describe("policy wording", () => {
     expect(withoutRefundRules).not.toMatch(/refund/i);
   });
 
-  it("offers a replacement and no refund for unavailable items", () => {
+  it("offers a replacement, then a refund, for unavailable items", () => {
     expect(policyText.unavailableItems).toBe(
-      "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. We do not give refunds for unavailable items.",
+      "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. If we cannot agree on a replacement, we refund what you paid for that item. If nothing else is left in the order, we refund the delivery charge too.",
     );
     const terms = read("app/(shop)/terms/page.tsx");
     expect(terms).toContain("{policyText.unavailableItems}");
@@ -370,6 +373,64 @@ describe("shop city in the dispatch text", () => {
     const text = await dispatchWithCity("TODO(owner): add the shop city");
     expect(text).toContain("in the shop's city");
     expect(text).not.toContain("TODO");
+  });
+});
+
+describe("urgent delivery wording", () => {
+  const mutableConfig = siteConfig as unknown as {
+    urgentDelivery: UrgentDeliverySettings;
+  };
+  const original = mutableConfig.urgentDelivery;
+
+  afterEach(() => {
+    mutableConfig.urgentDelivery = original;
+    vi.resetModules();
+  });
+
+  const costQuestion = "How much does delivery cost?";
+
+  it("states the full Rs 550, always charged, while it is on", () => {
+    const charge = `Urgent delivery with Leopards Courier is ${formatPrice(550)} per order anywhere in Pakistan. You pay this instead of the standard charge, not on top of it. It is always charged, even on orders of ${formatPrice(5000)} or more.`;
+    expect(policyText.urgentCharge()).toBe(charge);
+    expect(policyText.deliveryAtCheckout()).toMatch(
+      /^Choose standard or urgent delivery at checkout\./,
+    );
+    expect(policyText.dispatch()).toContain(
+      "Urgent delivery: usually within 48 hours after we hand your parcel to Leopards Courier. This does not include the time we need to make or pack your order.",
+    );
+    const cost = faqItems.find((item) => item.question === costQuestion);
+    expect(cost?.answer).toContain(charge);
+    for (const page of [
+      "app/(shop)/shipping-and-returns/page.tsx",
+      "app/(shop)/terms/page.tsx",
+    ]) {
+      expect(read(page)).toContain("policyText.urgentCharge()");
+    }
+  });
+
+  it("offers standard delivery only while it is off", async () => {
+    mutableConfig.urgentDelivery = { ...original, enabled: false };
+    expect(policyText.urgentCharge()).toBeNull();
+    expect(policyText.deliveryAtCheckout()).toBe(
+      "The delivery charge is added automatically at checkout, and the full total is shown before you place the order.",
+    );
+    expect(policyText.dispatch()).not.toMatch(/urgent/i);
+    expect(policyText.dispatch()).toContain(
+      "elsewhere in Pakistan. Made-to-order items",
+    );
+
+    // The FAQ is built once, when its file loads, so load it again.
+    vi.resetModules();
+    const { siteConfig: freshConfig } = await import("@/lib/site-config");
+    (freshConfig as unknown as typeof mutableConfig).urgentDelivery = {
+      ...original,
+      enabled: false,
+    };
+    const { faqItems: freshFaq } = await import("@/lib/content/faq");
+    const cost = freshFaq.find((item) => item.question === costQuestion);
+    expect(cost?.answer).toContain(formatPrice(350));
+    expect(cost?.answer).not.toMatch(/urgent|null/i);
+    expect(policyText.dispatch()).toContain("After dispatch, delivery usually takes");
   });
 });
 

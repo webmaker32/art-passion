@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertAdmin } from "@/lib/admin-auth";
 import {
   changeOrderStatus,
+  correctOrderTracking,
   type ChangeOrderStatusResult,
 } from "@/lib/admin-orders";
 import {
@@ -13,10 +14,59 @@ import {
   markProcessingSchema,
   shipOrderSchema,
 } from "@/lib/admin-order-status";
+import {
+  sendOrderStatusEmailWithin,
+  type StatusEmailKind,
+  type StatusEmailStatus,
+} from "@/lib/email/send-order-status";
 
 export type AdminOrderActionResult =
-  | { success: true; message: string }
+  | { success: true; message: string; email?: StatusEmailNote }
   | { success: false; message: string };
+
+/** What happened to the customer's email, shown to the owner. */
+export type StatusEmailNote = {
+  text: string;
+  /** The customer did not get the email, so offer WhatsApp. */
+  offerWhatsApp: boolean;
+};
+
+const emailNotes: Record<StatusEmailStatus, StatusEmailNote> = {
+  sent: { text: "Email sent to the customer.", offerWhatsApp: false },
+  duplicate: {
+    text: "Email not sent again: it was already sent or tried for this order.",
+    offerWhatsApp: false,
+  },
+  no_address: {
+    text: "Email skipped: the customer gave no email address.",
+    offerWhatsApp: true,
+  },
+  not_set_up: {
+    text: "Email skipped: the shop's Gmail is not set up.",
+    offerWhatsApp: true,
+  },
+  failed: {
+    text: "Email failed: we could not confirm it was sent, and it will not be tried again.",
+    offerWhatsApp: true,
+  },
+  sending: {
+    text: "Email is still sending. Gmail is slow, so we cannot confirm it yet.",
+    offerWhatsApp: true,
+  },
+};
+
+/** The status is saved before this runs. An email can never undo it. */
+async function withStatusEmail(
+  result: AdminOrderActionResult,
+  kind: StatusEmailKind,
+  orderNumber: string,
+): Promise<AdminOrderActionResult> {
+  if (!result.success) return result;
+  const status = await sendOrderStatusEmailWithin(kind, orderNumber).catch(
+    () => "failed" as const,
+  );
+  return { ...result, email: emailNotes[status] };
+}
 
 const unauthorizedResult: AdminOrderActionResult = {
   success: false,
@@ -73,7 +123,11 @@ export async function markOrderPaid(
     toStatus: "PAID",
     paymentReference: parsed.data.paymentReference ?? null,
   });
-  return toActionResult(result, parsed.data.orderNumber, "Order marked as paid.");
+  return withStatusEmail(
+    toActionResult(result, parsed.data.orderNumber, "Order marked as paid."),
+    "paid",
+    parsed.data.orderNumber,
+  );
 }
 
 export async function markOrderProcessing(
@@ -112,10 +166,47 @@ export async function shipOrder(
   const result = await changeOrderStatus({
     orderNumber: parsed.data.orderNumber,
     toStatus: "SHIPPED",
-    courierName: parsed.data.courierName ?? null,
-    trackingNumber: parsed.data.trackingNumber ?? null,
+    courier: parsed.data.courier,
+    courierName: parsed.data.courierName,
+    trackingNumber: parsed.data.trackingNumber,
   });
-  return toActionResult(result, parsed.data.orderNumber, "Order marked as shipped.");
+  return withStatusEmail(
+    toActionResult(result, parsed.data.orderNumber, "Order marked as shipped."),
+    "shipped",
+    parsed.data.orderNumber,
+  );
+}
+
+/** Fixes the courier or tracking number. No status change and no email. */
+export async function correctTracking(
+  input: unknown,
+): Promise<AdminOrderActionResult> {
+  const auth = await assertAdmin();
+  if (!auth.authorized) return unauthorizedResult;
+
+  const parsed = shipOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, message: firstIssueMessage(parsed.error) };
+  }
+
+  const { status } = await correctOrderTracking(parsed.data);
+  switch (status) {
+    case "corrected":
+      revalidateOrderPaths(parsed.data.orderNumber);
+      return {
+        success: true,
+        message: "Tracking details corrected. No email was sent.",
+      };
+    case "unchanged":
+      return { success: true, message: "Nothing to change." };
+    case "not_found":
+      return { success: false, message: "That order could not be found." };
+    case "not_shipped":
+      return {
+        success: false,
+        message: "Only a shipped or delivered order can be corrected.",
+      };
+  }
 }
 
 export async function markOrderDelivered(

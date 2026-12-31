@@ -1,28 +1,29 @@
 import Image from "next/image";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import Link from "next/link";
-import { CheckoutTotalRows } from "@/components/storefront/checkout-gift-wrap";
+import {
+  CheckoutTotalRows,
+  StandardOnlyNote,
+} from "@/components/storefront/checkout-choices";
 import { CustomisationList } from "@/components/storefront/customisation-list";
 import { FreeDeliveryProgress } from "@/components/storefront/free-delivery-progress";
 import { Button } from "@/components/ui/button";
 import type { CartView } from "@/lib/cart-types";
 import { formatPrice } from "@/lib/format";
-import { siteConfig } from "@/lib/site-config";
+import { getUrgentDelivery, siteConfig } from "@/lib/site-config";
 
 /**
  * Order summary shared by the desktop sticky aside and the mobile
- * collapsible panel. Totals come from the same calculateShippingFee result
- * used when the order is created. Gift wrapping, when ticked, is added by
- * CheckoutTotalRows; free delivery still depends on the product subtotal only.
+ * collapsible panel. CheckoutTotalRows adds the chosen delivery and gift
+ * wrapping. The free delivery bar always describes standard delivery, so it is
+ * given the standard fee whichever method is chosen.
  */
 export function CheckoutSummary({
   cart,
-  shipping,
-  total,
+  standardFee,
 }: {
   cart: CartView;
-  shipping: number;
-  total: number;
+  standardFee: number;
 }) {
   return (
     <div className="space-y-5">
@@ -55,22 +56,18 @@ export function CheckoutSummary({
         ))}
       </ul>
       <FreeDeliveryProgress
-        deliveryFee={shipping}
+        deliveryFee={standardFee}
         subtotal={cart.subtotal}
         threshold={siteConfig.freeDeliveryThreshold}
+        urgentAvailable={getUrgentDelivery() !== null}
       />
+      <StandardOnlyNote />
       <dl className="space-y-3 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="font-semibold">{formatPrice(cart.subtotal)}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Delivery</dt>
-          <dd className="font-semibold">
-            {shipping ? formatPrice(shipping) : "Free"}
-          </dd>
-        </div>
-        <CheckoutTotalRows baseTotal={total} />
+        <CheckoutTotalRows subtotal={cart.subtotal} />
       </dl>
       <Button
         className="w-full"

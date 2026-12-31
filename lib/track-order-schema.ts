@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { Courier, OrderStatus } from "@/generated/prisma/client";
 import type { CustomisationLine } from "@/lib/customisation";
 import { normalizePakistaniPhone } from "@/lib/phone";
 
@@ -40,6 +40,8 @@ export type TrackedOrder = {
   total: number;
   /** Whole rupees; 0 when gift wrapping was not chosen. */
   giftWrapFee: number;
+  /** Null for orders shipped before the courier list. */
+  courier: Courier | null;
   courierName: string | null;
   trackingNumber: string | null;
   timestamps: Array<{ status: OrderStatus; at: string }>;

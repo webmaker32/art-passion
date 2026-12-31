@@ -1,7 +1,11 @@
 import "server-only";
 
 import { io } from "next/cache";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type {
+  Courier,
+  DeliveryMethod,
+  OrderStatus,
+} from "@/generated/prisma/client";
 import { getCurrentCustomer } from "@/lib/customer-auth";
 import {
   customisationLines,
@@ -83,6 +87,8 @@ export type CustomerOrderDetail = {
   postalCode: string | null;
   country: string;
   giftNote: string | null;
+  deliveryMethod: DeliveryMethod;
+  courier: Courier | null;
   courierName: string | null;
   trackingNumber: string | null;
   paymentReportedAt: Date | null;
@@ -149,6 +155,8 @@ export async function getMyOrder(
     postalCode: order.postalCode,
     country: order.country,
     giftNote: order.giftNote,
+    deliveryMethod: order.deliveryMethod,
+    courier: order.courier,
     courierName: order.courierName,
     trackingNumber: order.trackingNumber,
     paymentReportedAt: order.paymentReportedAt,

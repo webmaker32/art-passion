@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type DeliveryMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { CheckoutFormData } from "@/lib/checkout-schema";
 import { generateOrderAccessToken } from "@/lib/crypto";
@@ -10,7 +10,7 @@ import {
   resolveCustomisation,
   type CustomisationSummary,
 } from "@/lib/customisation";
-import { calculateShippingFee } from "@/lib/shipping";
+import { calculateShippingFee, UrgentDeliveryUnavailable } from "@/lib/shipping";
 import { siteConfig } from "@/lib/site-config";
 
 type PricedLine = {
@@ -21,11 +21,20 @@ type PricedLine = {
 /**
  * Order totals in whole rupees. Free delivery is judged on the product
  * subtotal only, so gift wrapping never tips an order into free delivery.
- * The gift wrap fee is applied once per order when chosen.
+ * The gift wrap fee is applied once per order when chosen. The delivery method
+ * is required, so an urgent order is never priced as standard by mistake.
  */
 export function calculateOrderTotals(
   lines: readonly PricedLine[],
-  { giftWrap = false, giftWrapFee = 0 }: { giftWrap?: boolean; giftWrapFee?: number } = {},
+  {
+    deliveryMethod,
+    giftWrap = false,
+    giftWrapFee = 0,
+  }: {
+    deliveryMethod: DeliveryMethod;
+    giftWrap?: boolean;
+    giftWrapFee?: number;
+  },
 ) {
   if (lines.length === 0) {
     throw new RangeError("An order must contain at least one item.");
@@ -38,7 +47,7 @@ export function calculateOrderTotals(
     (sum, line) => sum + line.unitPrice * line.quantity,
     0,
   );
-  const shipping = calculateShippingFee(subtotal);
+  const shipping = calculateShippingFee(subtotal, deliveryMethod);
   const wrapFee = giftWrap ? giftWrapFee : 0;
   return {
     subtotal,
@@ -51,10 +60,13 @@ export function calculateOrderTotals(
 export type OrderCreationResult =
   | { status: "created"; orderNumber: string; accessToken: string }
   | { status: "duplicate"; orderNumber: string }
-  | { status: "rejected"; reason: "empty" | "review" | "stock" };
+  | { status: "rejected"; reason: CheckoutRejection };
+
+/** "urgent": urgent delivery was switched off while the page was open. */
+export type CheckoutRejection = "empty" | "review" | "stock" | "urgent";
 
 class CheckoutRejected extends Error {
-  constructor(readonly reason: "empty" | "review" | "stock") {
+  constructor(readonly reason: CheckoutRejection) {
     super(reason);
   }
 }
@@ -229,7 +241,11 @@ export async function createOrderFromCart(
 
       const totals = calculateOrderTotals(
         lines,
-        { giftWrap: data.giftWrap, giftWrapFee: siteConfig.giftWrapFee },
+        {
+          deliveryMethod: data.deliveryMethod,
+          giftWrap: data.giftWrap,
+          giftWrapFee: siteConfig.giftWrapFee,
+        },
       );
       const orderNumber = await nextOrderNumber(transaction, getOrderYear());
 
@@ -259,6 +275,7 @@ export async function createOrderFromCart(
           subtotal: totals.subtotal,
           shipping: totals.shipping,
           total: totals.total,
+          deliveryMethod: data.deliveryMethod,
           giftWrap: data.giftWrap,
           giftWrapFee: totals.giftWrapFee,
           customerName: data.fullName,
@@ -300,6 +317,9 @@ export async function createOrderFromCart(
   } catch (error) {
     if (error instanceof CheckoutRejected) {
       return { status: "rejected", reason: error.reason };
+    }
+    if (error instanceof UrgentDeliveryUnavailable) {
+      return { status: "rejected", reason: "urgent" };
     }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

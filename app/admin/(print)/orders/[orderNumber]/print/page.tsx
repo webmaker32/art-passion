@@ -9,6 +9,7 @@ import {
   customisationLines,
   readCustomisationSummary,
 } from "@/lib/customisation";
+import { DELIVERY_METHOD_LABELS, deliveryRowLabel } from "@/lib/delivery";
 import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
@@ -72,6 +73,12 @@ export default async function AdminOrderPrintPage({
             Order <span className="font-semibold">{order.orderNumber}</span> ·{" "}
             {formatKarachiDate(order.createdAt)}
           </p>
+          {order.deliveryMethod === "URGENT" && (
+            <p className="mt-3 inline-block border-2 border-black px-3 py-1 text-lg font-bold tracking-wide uppercase">
+              Urgent
+              {order.status === "PENDING" && " – not paid: do not ship"}
+            </p>
+          )}
         </header>
 
         <section className="mt-6 grid gap-6 sm:grid-cols-2">
@@ -91,12 +98,22 @@ export default async function AdminOrderPrintPage({
             </h2>
             <dl className="mt-2 space-y-1 text-sm">
               <div className="flex justify-between gap-3">
+                <dt>Method</dt>
+                <dd className="text-right">
+                  {DELIVERY_METHOD_LABELS[order.deliveryMethod]}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
                 <dt>Courier</dt>
-                <dd className="text-right">{order.courierName ?? "—"}</dd>
+                <dd className="min-w-0 text-right break-words">
+                  {order.courierName ?? "—"}
+                </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt>Tracking</dt>
-                <dd className="text-right">{order.trackingNumber ?? "—"}</dd>
+                <dd className="min-w-0 text-right break-all">
+                  {order.trackingNumber ?? "—"}
+                </dd>
               </div>
             </dl>
           </div>
@@ -170,7 +187,7 @@ export default async function AdminOrderPrintPage({
               <dd>{formatPrice(order.subtotal)}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt>Delivery</dt>
+              <dt>{deliveryRowLabel(order.deliveryMethod)}</dt>
               <dd>{order.shipping ? formatPrice(order.shipping) : "Free"}</dd>
             </div>
             {order.giftWrap && (

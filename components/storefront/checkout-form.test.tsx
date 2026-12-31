@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,10 +28,13 @@ vi.mock("next/link", () => ({
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { formatPrice } from "@/lib/format";
 import {
+  CheckoutChoicesProvider,
   CheckoutTotalAmount,
+  CheckoutTotalAnnouncement,
   CheckoutTotalRows,
-  GiftWrapProvider,
-} from "@/components/storefront/checkout-gift-wrap";
+  StandardOnlyNote,
+} from "@/components/storefront/checkout-choices";
+import type { DeliveryOptions } from "@/components/storefront/checkout-delivery-options";
 
 const idempotencyKey = "cd984417-bdb2-4e04-8c5e-9ac9c949d6d1";
 
@@ -209,7 +212,7 @@ describe("gift wrapping at checkout", () => {
 
   function renderWithSummary() {
     return render(
-      <GiftWrapProvider fee={100}>
+      <CheckoutChoicesProvider giftWrapFee={100} standardFee={350} urgentFee={null}>
         <CheckoutForm
           giftWrapFee={100}
           idempotencyKey={idempotencyKey}
@@ -217,12 +220,12 @@ describe("gift wrapping at checkout", () => {
           whatsappHref={null}
         />
         <p data-testid="heading-total">
-          <CheckoutTotalAmount baseTotal={3350} />
+          <CheckoutTotalAmount subtotal={3000} />
         </p>
         <dl data-testid="summary">
-          <CheckoutTotalRows baseTotal={3350} />
+          <CheckoutTotalRows subtotal={3000} />
         </dl>
-      </GiftWrapProvider>,
+      </CheckoutChoicesProvider>,
     );
   }
 
@@ -280,4 +283,184 @@ describe("gift wrapping at checkout", () => {
       "200",
     );
   });
+});
+
+describe("delivery choice at checkout", () => {
+  beforeEach(() => {
+    processCheckout.mockReset();
+    processCheckout.mockReturnValue(new Promise(() => undefined));
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  function renderDelivery({
+    subtotal = 3000,
+    options = {},
+  }: { subtotal?: number; options?: Partial<DeliveryOptions> } = {}) {
+    const standardFee = subtotal >= 5000 ? 0 : 350;
+    return render(
+      <CheckoutChoicesProvider
+        giftWrapFee={100}
+        standardFee={standardFee}
+        urgentFee={550}
+      >
+        <CheckoutForm
+          deliveryOptions={{
+            standardFee,
+            standardTiming: "Usually 2–4 working days.",
+            freeDeliveryThreshold: 5000,
+            urgentFee: 550,
+            urgentTiming: "Usually within 48 hours",
+            hasMadeToOrder: false,
+            ...options,
+          }}
+          giftWrapFee={100}
+          idempotencyKey={idempotencyKey}
+          navigate={navigate}
+          whatsappHref={null}
+        />
+        <p data-testid="heading-total">
+          <CheckoutTotalAmount subtotal={subtotal} />
+        </p>
+        <div data-testid="announcement">
+          <CheckoutTotalAnnouncement subtotal={subtotal} />
+        </div>
+        <StandardOnlyNote />
+        <dl data-testid="summary">
+          <CheckoutTotalRows subtotal={subtotal} />
+        </dl>
+      </CheckoutChoicesProvider>,
+    );
+  }
+
+  const standard = () =>
+    screen.getByRole("radio", { name: /^Standard delivery \(PostEx\)/ });
+  const urgent = () =>
+    screen.getByRole("radio", { name: /^Urgent delivery \(Leopards Courier\)/ });
+
+  it("shows no choice while urgent delivery is switched off", () => {
+    renderForm();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText("Delivery method")).not.toBeInTheDocument();
+  });
+
+  it("keeps the choice locked in the server HTML until the form can hear it", () => {
+    const html = renderToString(
+      <CheckoutForm
+        deliveryOptions={{
+          standardFee: 350,
+          standardTiming: "Usually 2–4 working days.",
+          freeDeliveryThreshold: 5000,
+          urgentFee: 550,
+          urgentTiming: "Usually within 48 hours",
+          hasMadeToOrder: false,
+        }}
+        giftWrapFee={100}
+        idempotencyKey={idempotencyKey}
+        navigate={navigate}
+        whatsappHref={null}
+      />,
+    );
+    expect(html.match(/<fieldset[^>]*>/)?.[0]).toMatch(/ disabled=""/);
+    renderDelivery();
+    expect(urgent()).toBeEnabled();
+  });
+
+  it("starts on standard and shows the price of both choices", () => {
+    renderDelivery();
+    expect(screen.getByRole("group", { name: "Delivery method" })).toBeInTheDocument();
+    expect(standard()).toBeChecked();
+    expect(urgent()).not.toBeChecked();
+    expect(standard().closest("label")).toHaveTextContent("Rs 350");
+    expect(urgent().closest("label")).toHaveTextContent("Rs 550");
+    expect(screen.getByTestId("summary")).toHaveTextContent("DeliveryRs 350");
+    expect(screen.getByTestId("summary")).toHaveTextContent("TotalRs 3,350");
+  });
+
+  it("updates both totals as the choice changes, and adds gift wrapping", async () => {
+    const user = userEvent.setup();
+    renderDelivery();
+
+    await user.click(urgent());
+    expect(screen.getByTestId("summary")).toHaveTextContent(
+      "Urgent delivery (Leopards Courier)Rs 550",
+    );
+    expect(screen.getByTestId("summary")).toHaveTextContent("TotalRs 3,550");
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,550");
+
+    await user.click(screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL }));
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,650");
+
+    await user.click(standard());
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,450");
+  });
+
+  it("charges urgent in full above Rs 5,000 and says free delivery is standard only", async () => {
+    const user = userEvent.setup();
+    renderDelivery({ subtotal: 6000 });
+    const note = /Free delivery is for standard delivery only/;
+
+    expect(standard().closest("label")).toHaveTextContent("Free");
+    expect(screen.getByTestId("summary")).toHaveTextContent("DeliveryFree");
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 6,000");
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+
+    await user.click(urgent());
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 6,550");
+    expect(screen.getByText(note)).toBeInTheDocument();
+
+    await user.click(standard());
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 6,000");
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("names each choice by method and price only", () => {
+    renderDelivery();
+    expect(standard()).toHaveAccessibleName(/^Standard delivery \(PostEx\)\s*Rs.350$/);
+    expect(urgent()).toHaveAccessibleName(
+      /^Urgent delivery \(Leopards Courier\)\s*Rs.550$/,
+    );
+  });
+
+  it("reads the new total out only after a choice changes", async () => {
+    const user = userEvent.setup();
+    renderDelivery();
+    const status = within(screen.getByTestId("announcement")).getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    // The visible totals are not live, so the total is not read twice.
+    expect(
+      screen.getByTestId("summary").querySelector("[aria-live]"),
+    ).toBeNull();
+
+    await user.click(urgent());
+    expect(status).toHaveTextContent("Total Rs 3,550, urgent delivery");
+    await user.click(standard());
+    expect(status).toHaveTextContent("Total Rs 3,350, standard delivery");
+  });
+
+  it("warns that a made-to-order item still needs its making time", () => {
+    const note = /Its making time still applies/;
+    const { unmount } = renderDelivery();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    unmount();
+    renderDelivery({ options: { hasMadeToOrder: true } });
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("sends only the delivery choice, never an amount", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderDelivery();
+    await fillRequiredFields(user);
+    await user.click(urgent());
+    await user.click(screen.getByRole("button", { name: /place order/i }));
+
+    await waitFor(() => expect(processCheckout).toHaveBeenCalledTimes(1));
+    const sent = processCheckout.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(sent.deliveryMethod).toBe("URGENT");
+    expect(
+      Object.keys(sent).filter((key) => /fee|total|price|shipping|amount/i.test(key)),
+    ).toEqual([]);
+  }, 15_000);
 });

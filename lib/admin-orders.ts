@@ -1,10 +1,11 @@
 import "server-only";
 
 import { prisma } from "@/lib/db";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { Courier, OrderStatus } from "@/generated/prisma/client";
 import { canTransitionOrderStatus } from "@/lib/admin-order-status";
 
 export const ORDER_EVENT_STATUS_CHANGE = "STATUS_CHANGE";
+export const ORDER_EVENT_TRACKING_CORRECTED = "TRACKING_CORRECTED";
 
 export type ChangeOrderStatusResult =
   | { status: "changed"; fromStatus: OrderStatus; toStatus: OrderStatus }
@@ -18,6 +19,8 @@ export type ChangeOrderStatusInput = {
   toStatus: OrderStatus;
   note?: string | null;
   paymentReference?: string | null;
+  /** The courier picked from the list, saved together with its name. */
+  courier?: Courier | null;
   courierName?: string | null;
   trackingNumber?: string | null;
   eventType?: string;
@@ -68,6 +71,7 @@ export async function changeOrderStatus(
     const data: {
       status: OrderStatus;
       paymentReference?: string | null;
+      courier?: Courier;
       courierName?: string | null;
       trackingNumber?: string | null;
       stockRestoredAt?: Date;
@@ -90,6 +94,7 @@ export async function changeOrderStatus(
     if (toStatus === "SHIPPED") {
       const courierName = clean(input.courierName);
       const trackingNumber = clean(input.trackingNumber);
+      if (input.courier) data.courier = input.courier;
       if (courierName) data.courierName = courierName;
       if (trackingNumber) data.trackingNumber = trackingNumber;
     }
@@ -131,5 +136,63 @@ export async function changeOrderStatus(
     });
 
     return { status: "changed", fromStatus, toStatus } as const;
+  });
+}
+
+export type CorrectTrackingResult = {
+  status: "corrected" | "unchanged" | "not_found" | "not_shipped";
+};
+
+/**
+ * Fixes the courier or tracking number after an order is shipped. The order
+ * status stays the same and nothing is emailed. The event has no statuses, so
+ * customers never see it as a status update.
+ */
+export async function correctOrderTracking(input: {
+  orderNumber: string;
+  courier: Courier;
+  courierName: string;
+  trackingNumber: string | null;
+}): Promise<CorrectTrackingResult> {
+  const { orderNumber, courier, courierName, trackingNumber } = input;
+
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { orderNumber },
+      select: {
+        id: true,
+        courier: true,
+        courierName: true,
+        trackingNumber: true,
+      },
+    });
+    if (!order) return { status: "not_found" } as const;
+
+    const updated = await tx.order.updateMany({
+      where: { orderNumber, status: { in: ["SHIPPED", "DELIVERED"] } },
+      data: { courier, courierName, trackingNumber },
+    });
+    if (updated.count !== 1) return { status: "not_shipped" } as const;
+
+    if (
+      order.courier === courier &&
+      order.courierName === courierName &&
+      order.trackingNumber === trackingNumber
+    ) {
+      return { status: "unchanged" } as const;
+    }
+
+    const describe = (name: string | null, number: string | null) =>
+      `${name ?? "no courier"}, ${number ?? "no tracking number"}`;
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        type: ORDER_EVENT_TRACKING_CORRECTED,
+        fromStatus: null,
+        toStatus: null,
+        note: `From: ${describe(order.courierName, order.trackingNumber)}. To: ${describe(courierName, trackingNumber)}.`,
+      },
+    });
+    return { status: "corrected" } as const;
   });
 }

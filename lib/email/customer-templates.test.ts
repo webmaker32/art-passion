@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildCustomerOrderEmail,
+  buildCustomerPaidEmail,
   buildCustomerRequestEmail,
+  buildCustomerShippedEmail,
+  type StatusEmailOrder,
   type CustomerEmailRequest,
 } from "@/lib/email/customer-templates";
 import type { OwnerEmailOrder } from "@/lib/email/template";
@@ -27,6 +30,7 @@ const order: OwnerEmailOrder = {
   paymentMethod: "WALLET_TRANSFER",
   subtotal: 3900,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 4250,
   giftWrap: false,
   giftWrapFee: 0,
@@ -123,6 +127,17 @@ describe("buildCustomerOrderEmail", () => {
     const { html, text } = buildOrder({ shipping: 0, total: 3900 });
     expect(htmlValue(html, "Delivery")).toBe("Free");
     expect(text).toContain("\nDelivery: Free\n");
+  });
+
+  it("names urgent delivery with its full fee", () => {
+    const { html, text } = buildOrder({
+      deliveryMethod: "URGENT",
+      shipping: 550,
+      total: 4450,
+    });
+    expect(html).toContain(">Urgent delivery (Leopards Courier)</td>");
+    expect(html).toContain("Rs 550");
+    expect(text).toContain("\nUrgent delivery (Leopards Courier): Rs 550\n");
   });
 
   it("shows gift wrapping only when it was chosen", () => {
@@ -323,4 +338,117 @@ describe("buildCustomerRequestEmail", () => {
     const { text } = buildCustomerRequestEmail({ ...request, itemIdea: `${"a".repeat(199)}🎁bb` });
     expect(text).toContain(`${"a".repeat(199)}🎁…`);
   });
+});
+
+const statusOrder: StatusEmailOrder = {
+  orderNumber: "AP-2026-0001",
+  total: 4250,
+  deliveryMethod: "STANDARD",
+  courier: "POSTEX",
+  courierName: "PostEx",
+  trackingNumber: "PX-12345",
+};
+
+describe("buildCustomerPaidEmail", () => {
+  it("confirms the payment with the order number, method and total", () => {
+    const { subject, html, text } = buildCustomerPaidEmail(statusOrder, { trackUrl });
+    expect(subject).toBe("Payment received for order AP-2026-0001");
+    for (const body of [html, text]) {
+      expect(body).toContain("We have received your payment and will prepare your order.");
+      expect(body).toContain("AP-2026-0001");
+      expect(body).toContain("Standard delivery (PostEx)");
+      expect(body).toContain("Rs 4,250");
+      // Nothing is with the courier yet.
+      expect(body).not.toContain("PX-12345");
+      expect(body).not.toContain("postex.pk");
+    }
+    expect(html).toContain(`href="${trackUrl}"`);
+    expect(text).toContain(`Track my order: ${trackUrl}`);
+    expect(text).not.toMatch(/<\/?[a-z]/i);
+  });
+});
+
+describe("buildCustomerShippedEmail", () => {
+  const buildShipped = (changes: Partial<StatusEmailOrder> = {}) =>
+    buildCustomerShippedEmail({ ...statusOrder, ...changes }, { trackUrl });
+
+  it("gives the courier, the number and a PostEx link", () => {
+    const { subject, html, text } = buildShipped();
+    expect(subject).toBe("Your order AP-2026-0001 is on its way");
+    expect(htmlValue(html, "Courier")).toBe("PostEx");
+    expect(htmlValue(html, "Tracking number")).toBe("PX-12345");
+    expect(htmlValue(html, "Total")).toBe("Rs 4,250");
+    expect(html).toContain('href="https://postex.pk/tracking?cn=PX-12345"');
+    expect(text).toContain("Tracking number: PX-12345");
+    expect(text).toContain(
+      "Track with PostEx: https://postex.pk/tracking?cn=PX-12345",
+    );
+    expect(text).toContain(`Track my order: ${trackUrl}`);
+  });
+
+  it("tells an urgent customer to paste the number on the Leopards page", () => {
+    const { html, text } = buildShipped({
+      deliveryMethod: "URGENT",
+      courier: "LEOPARDS",
+      courierName: "Leopards Courier",
+      trackingNumber: "LE123456",
+    });
+    expect(htmlValue(html, "Delivery method")).toBe(
+      "Urgent delivery (Leopards Courier)",
+    );
+    expect(html).toContain('href="https://pk.leopardscourier.com/tracking"');
+    for (const body of [html, text]) {
+      expect(body).toContain("LE123456");
+      expect(body).toContain("Copy the tracking number above");
+    }
+    expect(text).toContain("Delivery method: Urgent delivery (Leopards Courier)");
+  });
+
+  it("leaves out the number and the courier link when there is no number", () => {
+    const { html, text } = buildShipped({ trackingNumber: null });
+    for (const body of [html, text]) {
+      expect(body).toContain("PostEx");
+      expect(body).not.toContain("Tracking number");
+      expect(body).not.toContain("postex.pk");
+      expect(body).not.toContain("null");
+    }
+  });
+
+  it("escapes a typed courier and number, and never makes them a link", () => {
+    const { html, text } = buildShipped({
+      courier: "OTHER",
+      courierName: '<b>TCS</b> https://evil.example "x"',
+      trackingNumber: "<img src=x>",
+    });
+    expect(html).not.toContain("<b>TCS");
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;b&gt;TCS&lt;/b&gt;");
+    expect(html).toContain("&lt;img src=x&gt;");
+    for (const body of [html, text]) {
+      expect(body).not.toMatch(/https:\/\/evil|evil\.example/);
+    }
+  });
+});
+
+describe("status emails and private data", () => {
+  it.each([buildCustomerPaidEmail, buildCustomerShippedEmail])(
+    "never include an address, phone, gift note or token (%#)",
+    (build) => {
+      // Extra fields on the row must not slip into the email.
+      const row = {
+        ...statusOrder,
+        customerPhone: "+923009876543",
+        customerEmail: "ayesha@example.com",
+        addressLine1: "House 12, Street 4",
+        giftNote: "Private gift message",
+        accessTokenHash: "ab12".repeat(16),
+      };
+      const { html, text } = build(row, { trackUrl });
+      for (const body of [html, text]) {
+        expect(body).not.toMatch(
+          /9876543|ayesha@example|House 12|Private gift|ab12ab12|token/i,
+        );
+      }
+    },
+  );
 });

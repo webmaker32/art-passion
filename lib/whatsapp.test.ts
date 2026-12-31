@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCartOrderWhatsAppMessage,
   buildOrderPaymentWhatsAppMessage,
+  buildStatusUpdateWhatsAppMessage,
   buildWhatsAppLink,
   formatWhatsAppDisplay,
   formatWhatsAppLocal,
@@ -183,5 +184,41 @@ describe("formatWhatsAppLocal", () => {
     expect(formatWhatsAppLocal("924200000000")).toBeNull();
     expect(formatWhatsAppLocal("92300123456")).toBeNull();
     expect(formatWhatsAppLocal("+15555550100")).toBeNull();
+  });
+});
+
+describe("buildStatusUpdateWhatsAppMessage", () => {
+  const order = {
+    orderNumber: "AP-2026-0001",
+    status: "SHIPPED" as const,
+    courier: "POSTEX" as const,
+    courierName: "PostEx",
+    trackingNumber: "PX-12345",
+  };
+
+  it("says the payment was received, with no courier details", () => {
+    const message = buildStatusUpdateWhatsAppMessage({ ...order, status: "PAID" });
+    expect(message).toContain("your order AP-2026-0001");
+    expect(message).toContain("We have received your payment.");
+    expect(message).not.toContain("PX-12345");
+  });
+
+  it("gives the courier, number and link once shipped", () => {
+    const message = buildStatusUpdateWhatsAppMessage(order);
+    expect(message).toContain("Your order is on its way.");
+    expect(message).toContain("Courier: PostEx");
+    expect(message).toContain("Tracking number: PX-12345");
+    expect(message).toContain("https://postex.pk/tracking?cn=PX-12345");
+  });
+
+  it("leaves out what is missing", () => {
+    const message = buildStatusUpdateWhatsAppMessage({
+      ...order,
+      courier: null,
+      courierName: null,
+      trackingNumber: null,
+    });
+    expect(message).toContain("Your order is on its way.");
+    expect(message).not.toMatch(/Courier:|Tracking number:|https|null/);
   });
 });

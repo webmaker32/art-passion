@@ -13,6 +13,7 @@ const order: OwnerEmailOrder = {
   paymentMethod: "WALLET_TRANSFER",
   subtotal: 3900,
   shipping: 350,
+  deliveryMethod: "STANDARD",
   total: 4250,
   giftWrap: false,
   giftWrapFee: 0,
@@ -136,6 +137,26 @@ describe("buildOwnerNewOrderEmail", () => {
   it("leaves gift wrapping out for orders without it, including older orders", () => {
     expect(message.html).not.toContain("Gift wrapping");
     expect(message.text).not.toContain("Gift wrapping");
+  });
+
+  it("marks an urgent order in the subject, the badge and the delivery row", () => {
+    const urgent = buildOwnerNewOrderEmail(
+      { ...order, deliveryMethod: "URGENT", shipping: 550, total: 4450 },
+      { adminOrderUrl },
+    );
+    expect(urgent.subject).toBe("URGENT: New order AP-2026-0001, Rs 4,450");
+    expect(urgent.html).toContain(">URGENT</p>");
+    expect(urgent.html).toContain("Urgent delivery (Leopards Courier)");
+    expect(urgent.html).toContain("Rs 550");
+    expect(urgent.text).toMatch(/^URGENT\nNew order AP-2026-0001\n/);
+    expect(urgent.text).toContain("Urgent delivery (Leopards Courier): Rs 550");
+  });
+
+  it("puts no urgent mark on a standard order", () => {
+    for (const part of [message.subject, message.html, message.text]) {
+      expect(part).not.toMatch(/urgent/i);
+    }
+    expect(message.text).toContain("\nDelivery: Rs 350\n");
   });
 
   it("escapes the gift message in the HTML body", () => {

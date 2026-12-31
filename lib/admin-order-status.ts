@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderStatus } from "@/generated/prisma/client";
+import { COURIER_NAMES } from "@/lib/delivery";
 
 /**
  * Allowed forward transitions. REFUNDED stays in the enum but is intentionally
@@ -37,11 +38,30 @@ export const markPaidSchema = z.object({
   paymentReference: optionalNote,
 });
 
-export const shipOrderSchema = z.object({
-  orderNumber: orderNumberSchema,
-  courierName: z.string().trim().max(120).optional().or(z.literal("")),
-  trackingNumber: z.string().trim().max(120).optional().or(z.literal("")),
-});
+/**
+ * The courier from the list. The shop's own name is saved for PostEx and
+ * Leopards, so `courier` and `courierName` can never disagree.
+ */
+export const shipOrderSchema = z
+  .object({
+    orderNumber: orderNumberSchema,
+    courier: z.enum(["POSTEX", "LEOPARDS", "OTHER"], "Choose a courier."),
+    courierName: z.string().trim().max(120).optional().default(""),
+    trackingNumber: z.string().trim().max(120).optional().default(""),
+  })
+  .refine((value) => value.courier !== "OTHER" || value.courierName !== "", {
+    message: "Type the courier's name.",
+    path: ["courierName"],
+  })
+  .transform((value) => ({
+    orderNumber: value.orderNumber,
+    courier: value.courier,
+    courierName:
+      value.courier === "OTHER"
+        ? value.courierName
+        : COURIER_NAMES[value.courier],
+    trackingNumber: value.trackingNumber || null,
+  }));
 
 export const markProcessingSchema = z.object({
   orderNumber: orderNumberSchema,

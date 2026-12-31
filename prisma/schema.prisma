@@ -44,6 +44,20 @@ enum OrderStatus {
   REFUNDED
 }
 
+// How the customer chose to have the order delivered. Urgent costs its own fee.
+enum DeliveryMethod {
+  STANDARD
+  URGENT
+}
+
+// The courier picked from the list in admin. Tracking links are made only from
+// this, never from the typed courierName.
+enum Courier {
+  POSTEX
+  LEOPARDS
+  OTHER
+}
+
 model User {
   id             String  @id @default(cuid())
   email          String  @unique
@@ -157,18 +171,18 @@ model CustomisedCartItem {
 }
 
 model Order {
-  id                String        @id @default(cuid())
-  createdAt         DateTime      @default(now())
-  orderNumber       String        @unique
-  status            OrderStatus   @default(PENDING)
-  paymentMethod     PaymentMethod @default(WALLET_TRANSFER)
+  id                String         @id @default(cuid())
+  createdAt         DateTime       @default(now())
+  orderNumber       String         @unique
+  status            OrderStatus    @default(PENDING)
+  paymentMethod     PaymentMethod  @default(WALLET_TRANSFER)
   accessTokenHash   String?
-  idempotencyKey    String        @unique
+  idempotencyKey    String         @unique
   subtotal          Int
   shipping          Int
   total             Int
-  giftWrap          Boolean       @default(false)
-  giftWrapFee       Int           @default(0) // whole rupees; 0 when not chosen
+  giftWrap          Boolean        @default(false)
+  giftWrapFee       Int            @default(0) // whole rupees; 0 when not chosen
   customerName      String
   customerEmail     String?
   customerPhone     String
@@ -180,7 +194,10 @@ model Order {
   country           String
   giftNote          String?
   orderNotes        String?
+  deliveryMethod    DeliveryMethod @default(STANDARD)
   trackingNumber    String?
+  // Null on orders shipped before the courier list; courierName still shows.
+  courier           Courier?
   courierName       String?
   paymentReference  String?
   paymentNote       String?
@@ -191,11 +208,11 @@ model Order {
   cancelledAt       DateTime?
   stockRestoredAt   DateTime?
   userId            String?
-  user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user              User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   // Set only when a logged-in customer places the order. Guest orders and
   // orders placed before accounts existed stay null.
   customerId        String?
-  customer          Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customer          Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items             OrderItem[]
   events            OrderEvent[]
 

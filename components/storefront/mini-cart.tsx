@@ -26,10 +26,12 @@ export function MiniCart({
   cart,
   deliveryFee,
   freeDeliveryThreshold,
+  urgentAvailable,
 }: {
   cart: CartView;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  urgentAvailable: boolean;
 }) {
   const countLabel = cart.itemCount > 99 ? "99+" : String(cart.itemCount);
   const total = cart.subtotal + deliveryFee;
@@ -132,6 +134,7 @@ export function MiniCart({
             deliveryFee={deliveryFee}
             subtotal={cart.subtotal}
             threshold={freeDeliveryThreshold}
+            urgentAvailable={urgentAvailable}
           />
           <dl className="space-y-2 text-sm">
             <div className="flex items-center justify-between gap-4">
