@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Moon, Search, Sun } from "lucide-react";
 import { Container } from "@/components/storefront/container";
 import { Logo } from "@/components/logo";
@@ -110,10 +110,13 @@ export function SiteHeaderPresentation({
         </Container>
       </header>
       {/* Only once we know the visitor is logged out (not while loading). */}
-      <WelcomeLoginDialog
-        googleEnabled={googleEnabled}
-        loggedOut={account === null}
-      />
+      {/* It reads the path, which is unknown while a dynamic page is prepared. */}
+      <Suspense fallback={null}>
+        <WelcomeLoginDialog
+          googleEnabled={googleEnabled}
+          loggedOut={account === null}
+        />
+      </Suspense>
     </>
   );
 }

@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { sentryEnvironment } from "@/lib/sentry-environment";
 import { sentryPrivacyOptions } from "@/lib/sentry-privacy";
 
 const dsn = process.env.SENTRY_DSN?.trim();
@@ -11,7 +12,10 @@ if (dsn) {
   Sentry.init({
     ...sentryPrivacyOptions,
     dsn,
-    environment: process.env.VERCEL_ENV || process.env.NODE_ENV,
+    environment: sentryEnvironment({
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      NODE_ENV: process.env.NODE_ENV,
+    }),
     // Never add Sentry trace headers to requests to other companies' services.
     tracePropagationTargets: [],
   });

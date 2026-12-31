@@ -42,13 +42,39 @@ const rowClass =
 const authButtonClass =
   "press focus-visible:outline-gold-light inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2";
 
+/**
+ * Reads the current path only while the menu is open, in the browser. Reading
+ * it in MobileNav made pages such as /categories/[slug] fail when their saved
+ * copy was refreshed.
+ */
+function MobileNavLinks({ onNavigate }: { onNavigate: () => void }) {
+  const pathname = usePathname();
+  return navigationLinks.map(({ href, label }) => {
+    const active = isNavigationLinkActive(href, pathname);
+    return (
+      <Link
+        aria-current={active ? "page" : undefined}
+        className={`focus-visible:outline-gold-light duration-interaction flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          active
+            ? "text-gold-light bg-brand-foreground/10"
+            : "text-brand-foreground hover-fine:hover:text-gold-light hover-fine:hover:bg-brand-foreground/10"
+        }`}
+        href={href}
+        key={label}
+        onClick={onNavigate}
+      >
+        {label}
+      </Link>
+    );
+  });
+}
+
 export function MobileNav({
   account,
 }: {
   /** null when logged out; undefined while the header is still loading. */
   account?: HeaderAccount;
 }) {
-  const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
   const [open, setOpen] = useState(false);
@@ -167,24 +193,7 @@ export function MobileNav({
             </section>
           ) : null}
 
-          {navigationLinks.map(({ href, label }) => {
-            const active = isNavigationLinkActive(href, pathname);
-            return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={`focus-visible:outline-gold-light duration-interaction flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                  active
-                    ? "text-gold-light bg-brand-foreground/10"
-                    : "text-brand-foreground hover-fine:hover:text-gold-light hover-fine:hover:bg-brand-foreground/10"
-                }`}
-                href={href}
-                key={label}
-                onClick={close}
-              >
-                {label}
-              </Link>
-            );
-          })}
+          <MobileNavLinks onNavigate={close} />
         </nav>
         <div className="border-brand-foreground/10 mt-auto flex items-center justify-between border-t px-4 py-4">
           <span className="text-brand-foreground/85 text-sm font-medium">

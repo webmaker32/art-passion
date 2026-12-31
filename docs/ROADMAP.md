@@ -168,3 +168,10 @@ Plan (agreed with the owner):
 - Still to do, in this order:
   - Owner: decide whether to tell customers who log in with Google that Leopards Courier gets the delivery details for urgent orders.
   - Go live: back up the live database, apply the migration to live, then push.
+
+## Category page fix and Sentry label (2026-12-31)
+
+- Sentry ART-PASSION-A was a real bug, not the database. After something was added to a cart, category pages could show an error page (500). Reproduced on a local build: 40 errors before the fix, 0 after the same steps.
+- Cause: the header menus and the WhatsApp button read the page address while Next was rebuilding the category page. They now wait safely. Not known whether live customers saw it: Sentry has no such report from live.
+- Sentry reports from builds on this computer are now labelled "local". Live stays "production" (from VERCEL_ENV, so keep Vercel's system environment variables switched on).
+- Committed locally. Not pushed and not live. No migration.

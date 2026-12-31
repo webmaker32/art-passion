@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { sentryEnvironment } from "./lib/sentry-environment";
 import { assertProductionSiteUrl } from "./lib/seo/production-site-url";
 
 // A live deploy must not publish localhost links in canonicals, the sitemap
@@ -23,6 +24,7 @@ const cloudinaryCloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment(process.env) },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

@@ -16,7 +16,7 @@ export function SiteHeader() {
           cart={emptyCartView()}
           deliveryFee={0}
           freeDeliveryThreshold={siteConfig.freeDeliveryThreshold}
-      urgentAvailable={getUrgentDelivery() !== null}
+          urgentAvailable={getUrgentDelivery() !== null}
         />
       }
     >

@@ -13,7 +13,8 @@ if (dsn) {
   Sentry.init({
     ...sentryPrivacyOptions,
     dsn,
-    environment: process.env.VERCEL_ENV || process.env.NODE_ENV,
+    // The browser cannot read VERCEL_ENV, so next.config.ts sets this at build.
+    environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || "local",
     // Reports go through the same-origin /monitoring tunnel, so cookies would
     // be attached by default.
     transportOptions: {

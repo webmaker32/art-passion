@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,14 +9,30 @@ import {
 } from "@/components/storefront/navigation-links";
 
 /**
+ * The path is not known while Next prepares the page for a dynamic address
+ * such as /categories/[slug]. Without this boundary that page fails with an
+ * error once its saved copy is refreshed. The fallback is the same links with
+ * none marked as current.
+ */
+export function HeaderNavLinks() {
+  return (
+    <Suspense fallback={<NavLinks pathname="" />}>
+      <CurrentNavLinks />
+    </Suspense>
+  );
+}
+
+/**
  * Desktop header links. This is the only part of the header that reads the
  * current path, so a route change re-renders these seven links and not the
  * cart, account menu, mobile menu and welcome popup next to them (which made
  * header clicks slow to respond, as Vercel's toolbar showed).
  */
-export function HeaderNavLinks() {
-  const pathname = usePathname();
+function CurrentNavLinks() {
+  return <NavLinks pathname={usePathname()} />;
+}
 
+function NavLinks({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main navigation"

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AnnouncementBar } from "@/components/storefront/announcement-bar";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
@@ -49,7 +49,10 @@ export function StorefrontChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
       <StorefrontFooter />
-      <WhatsAppFloat href={whatsappHref} />
+      {/* It reads the path, which is unknown while a dynamic page is prepared. */}
+      <Suspense fallback={null}>
+        <WhatsAppFloat href={whatsappHref} />
+      </Suspense>
     </>
   );
 }
