@@ -54,6 +54,7 @@ function formDefaults(idea: AdminIdeaEdit | null): IdeaFormInput {
     slug: idea?.slug ?? "",
     summary: idea?.summary ?? "",
     sections: idea?.sections ?? [emptySection],
+    coverAlt: idea?.cover?.alt ?? "",
     ageRange: idea?.ageRange ?? "",
     timeNeeded: idea?.timeNeeded ?? "",
     materials: idea?.materials ?? [],
@@ -120,7 +121,6 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
   const [sectionToRemove, setSectionToRemove] = useState(0);
   const [productChoice, setProductChoice] = useState("");
   const [announcement, setAnnouncement] = useState("");
-  const [altUnsaved, setAltUnsaved] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [slugEdited, setSlugEdited] = useState(Boolean(idea));
   const [materialsText, setMaterialsText] = useState(
@@ -132,10 +132,11 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
     handleSubmit,
     control,
     reset,
+    resetField,
     getValues,
     setValue,
     setError,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty: unsaved },
   } = useForm<IdeaFormInput, unknown, IdeaFormData>({
     resolver: zodResolver(ideaFormSchema),
     defaultValues: formDefaults(idea),
@@ -150,7 +151,6 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
     (product) => !productIds.includes(product.id),
   );
 
-  const unsaved = isDirty || altUnsaved;
   useUnsavedChangesWarning(unsaved && !isPending && !leaving);
 
   // The browser checks the rest first, so the server only refuses the address.
@@ -221,7 +221,7 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
     setDialog("section");
   }
 
-  function onSubmit(data: IdeaFormData) {
+  function save(data: IdeaFormData, thenPublish: boolean) {
     startTransition(async () => {
       const result = await saveAdminIdea(data, idea?.id);
       if (!result.success) {
@@ -233,9 +233,15 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
         toast.error(result.message);
         return;
       }
-      toast.success(result.message);
       reset(data);
       setMaterialsText(data.materials.join("\n"));
+      if (idea && thenPublish) {
+        const publishing = await publishAdminIdea({ ideaId: idea.id });
+        if (publishing.success) toast.success(publishing.message);
+        else toast.error(`Saved, but not published. ${publishing.message}`);
+      } else {
+        toast.success(result.message);
+      }
       if (idea) router.refresh();
       else router.push(`/admin/craft-ideas/${result.ideaId}`);
     });
@@ -273,7 +279,7 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
       className="space-y-6"
       method="post"
       noValidate
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit((data) => save(data, false))}
     >
       {/* Locked while saving, so nothing typed in that moment is lost. */}
       <fieldset className="min-w-0 space-y-6" disabled={isPending}>
@@ -378,7 +384,9 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
           <CraftIdeaCover
             ideaId={idea.id}
             initialCover={idea.cover}
-            onUnsavedAltChange={setAltUnsaved}
+            altError={errors.coverAlt?.message}
+            altField={register("coverAlt")}
+            onDeleted={() => resetField("coverAlt", { defaultValue: "" })}
             published={published}
           />
         ) : (
@@ -728,12 +736,16 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
               </Button>
             ) : (
               <Button
-                disabled={isPending || unsaved}
-                onClick={() => run("publish")}
+                disabled={isPending}
+                onClick={() =>
+                  unsaved
+                    ? void handleSubmit((data) => save(data, true))()
+                    : run("publish")
+                }
                 type="button"
                 variant="outline"
               >
-                Publish
+                {unsaved ? "Save and publish" : "Publish"}
               </Button>
             )}
             <Button
@@ -756,11 +768,6 @@ function IdeaForm({ idea, products }: CraftIdeaFormProps) {
         >
           {unsaved ? "Cancel" : "Back to list"}
         </Button>
-        {idea && !published && unsaved && (
-          <p className="text-muted-foreground w-full text-xs">
-            Save your changes before publishing.
-          </p>
-        )}
       </div>
 
       <Dialog

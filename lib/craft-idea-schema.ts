@@ -67,6 +67,7 @@ export const ideaFormSchema = z.object({
     .array(formSectionSchema)
     .max(MAX_IDEA_SECTIONS, `Add at most ${MAX_IDEA_SECTIONS} sections.`)
     .transform((sections) => sections.filter((section) => section.text !== "")),
+  coverAlt: line(IDEA_ALT_MAX, "Photo description is too long."),
   ageRange: line(80, "Age range must be at most 80 characters."),
   timeNeeded: line(80, "Time needed must be at most 80 characters."),
   materials: z
@@ -88,10 +89,6 @@ export type IdeaFormData = z.output<typeof ideaFormSchema>;
 
 export const ideaIdSchema = z.object({
   ideaId: z.string().min(1, "Unknown idea.").max(128),
-});
-
-export const ideaAltSchema = ideaIdSchema.extend({
-  alt: line(IDEA_ALT_MAX, "Photo description is too long."),
 });
 
 /** The sections saved in the database. Anything unreadable is left out. */

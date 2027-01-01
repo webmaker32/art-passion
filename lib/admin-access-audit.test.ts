@@ -154,7 +154,6 @@ const actions: Array<[string, string, () => Promise<Record<string, unknown>>, un
   ["admin-craft-ideas", "publishAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
   ["admin-craft-ideas", "unpublishAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
   ["admin-craft-ideas", "deleteAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
-  ["admin-craft-ideas", "updateAdminIdeaCoverAlt", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1", alt: "x" }]],
   ["admin-craft-ideas", "deleteAdminIdeaCover", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
 ];
 

@@ -48,7 +48,6 @@ import {
   publishIdea,
   saveIdea,
   unpublishIdea,
-  updateIdeaCoverAlt,
 } from "@/lib/craft-ideas";
 import { CUSTOM_REQUEST_IMAGE_FOLDER } from "@/lib/custom-request-images";
 import type { VerifiedImageAsset } from "@/lib/storage";
@@ -59,6 +58,7 @@ const form = {
   slug: "felt-play-ideas",
   summary: "Three quiet games.",
   sections: [{ heading: "Start", text: "Lay out the pieces." }],
+  coverAlt: "Felt animals on a table",
   ageRange: "",
   timeNeeded: "",
   materials: [],
@@ -82,8 +82,10 @@ const prismaError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError("test", { code, clientVersion: "test" });
 
 /** The locked row of the idea being edited. */
-function existingIdea(idea: { slug: string; publishedAt: Date | null } | null) {
-  db.$queryRaw.mockResolvedValue(idea ? [idea] : []);
+function existingIdea(
+  idea: { slug: string; publishedAt: Date | null; coverUrl?: string | null } | null,
+) {
+  db.$queryRaw.mockResolvedValue(idea ? [{ coverUrl: complete.coverUrl, ...idea }] : []);
 }
 
 beforeEach(() => {
@@ -142,6 +144,7 @@ describe("saveIdea", () => {
   it("replaces the links of an existing idea, in the new order", async () => {
     existingIdea({ slug: form.slug, publishedAt: null });
     expect(await saveIdea(form, "idea-1")).toMatchObject({ status: "ok" });
+    expect(db.craftIdea.update.mock.calls[0][0].data).toMatchObject({ coverAlt: form.coverAlt });
 
     expect(db.craftIdeaProduct.deleteMany).toHaveBeenCalledWith({ where: { ideaId: "idea-1" } });
     expect(db.craftIdeaProduct.createMany).toHaveBeenCalledWith({
@@ -150,6 +153,12 @@ describe("saveIdea", () => {
         { ideaId: "idea-1", productId: "p1", position: 1 },
       ],
     });
+  });
+
+  it("does not bring back the description of a photo deleted in another tab", async () => {
+    existingIdea({ slug: form.slug, publishedAt: null, coverUrl: null });
+    await saveIdea(form, "idea-1");
+    expect(db.craftIdea.update.mock.calls[0][0].data).toMatchObject({ coverAlt: "" });
   });
 
   it("refuses a slug another idea uses, also when two saves race", async () => {
@@ -195,6 +204,9 @@ describe("saveIdea", () => {
       message: "A published idea needs at least one section.",
     });
     expect(state.rolledBack).toBe(true);
+
+    db.craftIdea.update.mockResolvedValue({ ...complete, coverAlt: "" });
+    expect(await saveIdea({ ...form, coverAlt: "" }, "idea-1")).toMatchObject({ status: "blocked" });
 
     // The same save is fine for a draft.
     db.craftIdea.update.mockResolvedValue({ ...complete, status: "DRAFT", sections: [] });
@@ -298,7 +310,7 @@ describe("cover photo", () => {
     expect(destroyImage).not.toHaveBeenCalled();
   });
 
-  it("does not let a published idea lose its photo or description", async () => {
+  it("does not let a published idea lose its photo", async () => {
     db.craftIdea.findUnique.mockResolvedValue({ coverPublicId: oldPhoto, status: "PUBLISHED" });
     db.craftIdea.updateMany.mockResolvedValue({ count: 0 });
     expect(await deleteIdeaCover("idea-1")).toEqual({
@@ -307,10 +319,6 @@ describe("cover photo", () => {
     });
     expect(db.craftIdea.updateMany.mock.calls[0][0].where).toMatchObject({ status: "DRAFT" });
     expect(destroyImage).not.toHaveBeenCalled();
-
-    db.craftIdea.update.mockResolvedValue({ ...complete, coverAlt: "" });
-    expect(await updateIdeaCoverAlt("idea-1", "")).toMatchObject({ status: "blocked" });
-    expect(state.rolledBack).toBe(true);
   });
 
   it("removes a draft's photo, unless it changed in another tab", async () => {

@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { assertAdmin } from "@/lib/admin-auth";
 import { invalidateCraftIdeasCache } from "@/lib/catalog-cache";
-import { ideaAltSchema, ideaFormSchema, ideaIdSchema } from "@/lib/craft-idea-schema";
+import { ideaFormSchema, ideaIdSchema } from "@/lib/craft-idea-schema";
 import {
   deleteIdea,
   deleteIdeaCover,
   publishIdea,
   saveIdea,
   unpublishIdea,
-  updateIdeaCoverAlt,
   type IdeaMutationResult,
 } from "@/lib/craft-ideas";
 
@@ -104,17 +103,6 @@ export async function deleteAdminIdea(input: unknown): Promise<AdminIdeaActionRe
   const parsed = ideaIdSchema.safeParse(input);
   if (!parsed.success) return unknownIdea;
   return toActionResult(await deleteIdea(parsed.data.ideaId));
-}
-
-export async function updateAdminIdeaCoverAlt(input: unknown): Promise<AdminIdeaActionResult> {
-  const auth = await assertAdmin();
-  if (!auth.authorized) return unauthorizedResult;
-
-  const parsed = ideaAltSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid request." };
-  }
-  return toActionResult(await updateIdeaCoverAlt(parsed.data.ideaId, parsed.data.alt));
 }
 
 export async function deleteAdminIdeaCover(input: unknown): Promise<AdminIdeaActionResult> {

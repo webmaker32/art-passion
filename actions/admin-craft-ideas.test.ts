@@ -18,6 +18,7 @@ const input = {
   slug: "felt-play",
   summary: "",
   sections: [],
+  coverAlt: "",
   ageRange: "",
   timeNeeded: "",
   materials: [],

@@ -8,7 +8,6 @@ const { actions, push, refresh } = vi.hoisted(() => ({
     publishAdminIdea: vi.fn(),
     unpublishAdminIdea: vi.fn(),
     deleteAdminIdea: vi.fn(),
-    updateAdminIdeaCoverAlt: vi.fn(),
     deleteAdminIdeaCover: vi.fn(),
   },
   push: vi.fn(),
@@ -33,6 +32,10 @@ const draft: AdminIdeaEdit = {
   timeNeeded: "",
   materials: [],
   productIds: [],
+};
+const withPhoto: AdminIdeaEdit = {
+  ...draft,
+  cover: { url: "https://res.cloudinary.com/test-cloud/cover.jpg", alt: "" },
 };
 const button = (name: string) => screen.getByRole("button", { name });
 
@@ -71,21 +74,64 @@ describe("CraftIdeaForm", { timeout: 30_000 }, () => {
     );
   });
 
-  it("publishes only what is saved", async () => {
+  it("saves the photo description with the rest of the form", async () => {
     const user = userEvent.setup();
-    render(<CraftIdeaForm idea={draft} products={[]} />);
-    expect(button("Publish")).toBeEnabled();
-
-    await user.type(screen.getByLabelText("Title"), " again");
-    expect(button("Publish")).toBeDisabled();
-    expect(screen.getByText("Save your changes before publishing.")).toBeVisible();
+    render(<CraftIdeaForm idea={withPhoto} products={[]} />);
+    await user.type(screen.getByLabelText("Photo description"), "Felt animals");
+    expect(screen.getByText("Unsaved changes")).toBeVisible();
 
     await user.click(button("Save changes"));
-    await waitFor(() => expect(button("Publish")).toBeEnabled());
-    await user.click(button("Publish"));
-    await waitFor(() =>
-      expect(actions.publishAdminIdea).toHaveBeenCalledWith({ ideaId: "idea-1" }),
+    await waitFor(() => expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument());
+    expect(actions.saveAdminIdea).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ coverAlt: "Felt animals" }),
+      "idea-1",
     );
+    await waitFor(() => expect(button("Publish")).toBeEnabled());
+  });
+
+  it("saves unsaved changes before it publishes", async () => {
+    const user = userEvent.setup();
+    render(<CraftIdeaForm idea={withPhoto} products={[]} />);
+    await user.type(screen.getByLabelText("Photo description"), "Felt animals");
+    await user.click(button("Save and publish"));
+
+    await waitFor(() =>
+      expect(actions.publishAdminIdea).toHaveBeenCalledExactlyOnceWith({ ideaId: "idea-1" }),
+    );
+    expect(actions.saveAdminIdea.mock.invocationCallOrder[0]).toBeLessThan(
+      actions.publishAdminIdea.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("does not publish when saving fails", async () => {
+    actions.saveAdminIdea.mockResolvedValue({ success: false, message: "Not saved." });
+    const user = userEvent.setup();
+    render(<CraftIdeaForm idea={withPhoto} products={[]} />);
+    await user.type(screen.getByLabelText("Photo description"), "Felt animals");
+    await user.click(button("Save and publish"));
+
+    await waitFor(() => expect(button("Save and publish")).toBeEnabled());
+    expect(actions.saveAdminIdea).toHaveBeenCalledTimes(1);
+    expect(actions.publishAdminIdea).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Photo description")).toHaveValue("Felt animals");
+  });
+
+  it("clears the description when the photo is deleted", async () => {
+    const user = userEvent.setup();
+    const cover = { ...withPhoto.cover!, alt: "Old words" };
+    render(<CraftIdeaForm idea={{ ...withPhoto, cover }} products={[]} />);
+    await user.click(button("Delete photo"));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("button", { name: /delete/i }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Photo description")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Title"), " again");
+    await user.click(button("Save changes"));
+    await waitFor(() => expect(actions.saveAdminIdea).toHaveBeenCalledTimes(1));
+    expect(actions.saveAdminIdea.mock.calls[0][0]).toMatchObject({ coverAlt: "" });
   });
 
   it("creates a draft from a title alone", async () => {

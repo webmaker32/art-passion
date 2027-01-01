@@ -76,8 +76,10 @@ export async function saveIdea(
 
     return prisma.$transaction(async (tx): Promise<IdeaMutationResult> => {
       // Locks the row, so publishing or another save at the same time waits.
-      const rows = await tx.$queryRaw<Array<{ slug: string; publishedAt: Date | null }>>`
-        SELECT "slug", "publishedAt" FROM "CraftIdea" WHERE "id" = ${ideaId} FOR UPDATE
+      const rows = await tx.$queryRaw<
+        Array<{ slug: string; publishedAt: Date | null; coverUrl: string | null }>
+      >`
+        SELECT "slug", "publishedAt", "coverUrl" FROM "CraftIdea" WHERE "id" = ${ideaId} FOR UPDATE
       `;
       const existing = rows[0];
       if (!existing) return { status: "not_found" };
@@ -87,7 +89,8 @@ export async function saveIdea(
       }
       const saved = await tx.craftIdea.update({
         where: { id: ideaId },
-        data: fields,
+        // A photo deleted in another tab takes its description with it.
+        data: existing.coverUrl ? fields : { ...fields, coverAlt: "" },
         select: publishSelect,
       });
       if (saved.status === "PUBLISHED") {
@@ -187,26 +190,6 @@ export async function commitIdeaCover(
   if (!saved) return null;
   await removeStoredPhoto(saved.previousPublicId);
   return { url: asset.url, alt: saved.alt };
-}
-
-export async function updateIdeaCoverAlt(
-  ideaId: string,
-  alt: string,
-): Promise<IdeaMutationResult> {
-  return runIdeaWrite(() =>
-    prisma.$transaction(async (tx): Promise<IdeaMutationResult> => {
-      const idea = await tx.craftIdea.update({
-        where: { id: ideaId },
-        data: { coverAlt: alt },
-        select: publishSelect,
-      });
-      if (idea.status === "PUBLISHED") {
-        const problem = ideaPublishProblem(idea);
-        if (problem) throw new IdeaRuleError({ status: "blocked", message: problem });
-      }
-      return { status: "ok", ideaId, message: "Photo description saved." };
-    }),
-  );
 }
 
 /** Removes a draft's cover. A published idea must keep one, so replace it instead. */

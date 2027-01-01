@@ -2,8 +2,9 @@
 
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import Image from "next/image";
+import type { UseFormRegisterReturn } from "react-hook-form";
 import { toast } from "sonner";
-import { deleteAdminIdeaCover, updateAdminIdeaCoverAlt } from "@/actions/admin-craft-ideas";
+import { deleteAdminIdeaCover } from "@/actions/admin-craft-ideas";
 import { SectionCard } from "@/components/admin/admin-cards";
 import { AdminInput } from "@/components/admin/admin-controls";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,17 @@ import {
   type IdeaCoverUploadResult,
 } from "@/lib/craft-idea-schema";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
-import { ALLOWED_MIME_TYPES, IMAGE_SIZE_MESSAGE, validateImageFile } from "@/lib/image-upload";
+import {
+  ALLOWED_MIME_TYPES,
+  IMAGE_SIZE_MESSAGE,
+  validateImageFile,
+} from "@/lib/image-upload";
 
 /** Exported for tests. Hosting errors may not be JSON, so every failure is caught. */
-export async function uploadIdeaCover(ideaId: string, file: File): Promise<IdeaCoverUploadResult> {
+export async function uploadIdeaCover(
+  ideaId: string,
+  file: File,
+): Promise<IdeaCoverUploadResult> {
   const fail = (message: string): IdeaCoverUploadResult => ({
     success: false,
     code: "upload_failed",
@@ -44,12 +52,18 @@ export async function uploadIdeaCover(ideaId: string, file: File): Promise<IdeaC
       signal: AbortSignal.timeout(60_000),
     });
   } catch {
-    return fail("The upload did not finish. Reload the page before trying again.");
+    return fail(
+      "The upload did not finish. Reload the page before trying again.",
+    );
   }
   if (response.status === 413) return fail(IMAGE_SIZE_MESSAGE);
   try {
     const result: IdeaCoverUploadResult = await response.json();
-    if (result.success ? typeof result.cover?.url === "string" : typeof result.message === "string") {
+    if (
+      result.success
+        ? typeof result.cover?.url === "string"
+        : typeof result.message === "string"
+    ) {
       return result;
     }
   } catch {
@@ -58,21 +72,27 @@ export async function uploadIdeaCover(ideaId: string, file: File): Promise<IdeaC
   return fail("Image upload failed. Please try again.");
 }
 
-/** The cover photo saves on its own, straight away, like product photos. */
+/**
+ * The photo itself saves straight away, like product photos. Its description
+ * is part of the form, so "Save changes" saves it with everything else.
+ */
 export function CraftIdeaCover({
   ideaId,
   initialCover,
   published,
-  onUnsavedAltChange,
+  altField,
+  altError,
+  onDeleted,
 }: {
   ideaId: string;
   initialCover: IdeaCover | null;
   published: boolean;
-  /** Lets the form warn about a photo description that is not saved yet. */
-  onUnsavedAltChange: (unsaved: boolean) => void;
+  altField: UseFormRegisterReturn;
+  altError?: string;
+  /** The description is deleted with its photo. */
+  onDeleted: () => void;
 }) {
   const [cover, setCover] = useState(initialCover);
-  const [alt, setAlt] = useState(initialCover?.alt ?? "");
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -101,29 +121,10 @@ export function CraftIdeaCover({
     }
     setCover(result.cover);
     toast.success(
-      replacing ? "Photo replaced. Check that the description still fits." : "Photo added. Now describe it.",
+      replacing
+        ? "Photo replaced. Check that the description still fits."
+        : "Photo added. Now describe it and save.",
     );
-  }
-
-  function changeAlt(value: string) {
-    setAlt(value);
-    onUnsavedAltChange(value.trim() !== (cover?.alt ?? ""));
-  }
-
-  function saveAlt() {
-    const next = alt.trim();
-    if (!cover || next === cover.alt) return;
-    startTransition(async () => {
-      const result = await updateAdminIdeaCoverAlt({ ideaId, alt: next });
-      if (!result.success) {
-        setError(result.message);
-        return;
-      }
-      setError(null);
-      setCover({ ...cover, alt: next });
-      onUnsavedAltChange(false);
-      toast.success(result.message);
-    });
   }
 
   function deleteCover() {
@@ -136,8 +137,7 @@ export function CraftIdeaCover({
       }
       setError(null);
       setCover(null);
-      setAlt("");
-      onUnsavedAltChange(false);
+      onDeleted();
       toast.success(result.message);
     });
   }
@@ -148,7 +148,9 @@ export function CraftIdeaCover({
         <>
           <input
             accept={ALLOWED_MIME_TYPES.join(",")}
-            aria-label={cover ? "Choose a new cover photo" : "Choose a cover photo"}
+            aria-label={
+              cover ? "Choose a new cover photo" : "Choose a cover photo"
+            }
             className="sr-only"
             disabled={busy}
             onChange={handleFile}
@@ -167,7 +169,7 @@ export function CraftIdeaCover({
           </Button>
         </>
       }
-      description="JPEG, PNG or WebP, up to 4 MB. A wide photo looks best. It saves straight away."
+      description="JPEG, PNG or WebP, up to 4 MB. A wide photo looks best. The photo saves straight away."
       title="Cover photo"
     >
       <div className="space-y-4">
@@ -180,7 +182,7 @@ export function CraftIdeaCover({
           <div className="flex flex-col gap-4 sm:flex-row">
             <div className="bg-muted relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[8px] sm:w-56">
               <Image
-                alt={cover.alt || "Cover photo"}
+                alt="Cover photo"
                 className="object-cover"
                 fill
                 sizes="(max-width: 640px) 100vw, 224px"
@@ -192,43 +194,43 @@ export function CraftIdeaCover({
               <div className="space-y-1.5">
                 <Label htmlFor="idea-cover-alt">Photo description</Label>
                 <AdminInput
-                  aria-describedby="idea-cover-alt-hint"
-                  disabled={busy}
+                  aria-describedby={
+                    altError
+                      ? "idea-cover-alt-hint idea-cover-alt-error"
+                      : "idea-cover-alt-hint"
+                  }
+                  aria-invalid={Boolean(altError)}
                   id="idea-cover-alt"
                   maxLength={IDEA_ALT_MAX}
-                  onChange={(event) => changeAlt(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      saveAlt();
-                    }
-                  }}
-                  value={alt}
+                  readOnly={busy}
+                  {...altField}
                 />
-                <p className="text-muted-foreground text-xs" id="idea-cover-alt-hint">
-                  Say what the photo shows, for people who cannot see it. Needed before publishing.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={busy || alt.trim() === cover.alt}
-                  onClick={saveAlt}
-                  type="button"
-                  variant="outline"
+                <p
+                  className="text-muted-foreground text-xs"
+                  id="idea-cover-alt-hint"
                 >
-                  Save description
-                </Button>
-                {!published && (
-                  <Button
-                    disabled={busy}
-                    onClick={() => setConfirmDelete(true)}
-                    type="button"
-                    variant="destructive"
+                  Say what the photo shows, for people who cannot see it. Needed
+                  before publishing.
+                </p>
+                {altError && (
+                  <p
+                    className="text-destructive text-xs"
+                    id="idea-cover-alt-error"
                   >
-                    Delete photo
-                  </Button>
+                    {altError}
+                  </p>
                 )}
               </div>
+              {!published && (
+                <Button
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                  type="button"
+                  variant="destructive"
+                >
+                  Delete photo
+                </Button>
+              )}
             </div>
           </div>
         ) : (
@@ -247,10 +249,19 @@ export function CraftIdeaCover({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button disabled={busy} type="button" variant="outline" />}>
+            <DialogClose
+              render={
+                <Button disabled={busy} type="button" variant="outline" />
+              }
+            >
               Keep photo
             </DialogClose>
-            <Button disabled={busy} onClick={deleteCover} type="button" variant="destructive">
+            <Button
+              disabled={busy}
+              onClick={deleteCover}
+              type="button"
+              variant="destructive"
+            >
               {isPending ? "Deleting…" : "Delete photo"}
             </Button>
           </DialogFooter>
