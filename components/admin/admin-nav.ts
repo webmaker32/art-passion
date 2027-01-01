@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  Lightbulb,
   ListChecks,
   MessageSquareText,
   Package,
@@ -16,6 +17,8 @@ export type AdminNavLink = {
   badge?: "pendingOrders" | "newRequests";
   /** Breadcrumb label for a page below this section. */
   detailLabel?: string;
+  /** Breadcrumb label for the page that adds a new one. */
+  newLabel?: string;
 };
 
 export type AdminNavGroup = { label: string; links: AdminNavLink[] };
@@ -52,12 +55,20 @@ export const adminNavGroups: AdminNavGroup[] = [
         label: "Products",
         icon: Package,
         detailLabel: "Product details",
+        newLabel: "New product",
       },
       { href: "/admin/categories", label: "Categories", icon: Tags },
       {
         href: "/admin/custom-options",
         label: "Custom order lists",
         icon: ListChecks,
+      },
+      {
+        href: "/admin/craft-ideas",
+        label: "Craft ideas",
+        icon: Lightbulb,
+        detailLabel: "Idea details",
+        newLabel: "New idea",
       },
     ],
   },
@@ -82,7 +93,7 @@ export function adminBreadcrumbs(pathname: string): Breadcrumb[] {
     return [{ label: "Admin", href: "/admin" }, { label: section.label }];
   }
   const page = pathname.endsWith("/new")
-    ? "New product"
+    ? (section.newLabel ?? section.label)
     : (section.detailLabel ?? section.label);
   return [
     { label: "Admin", href: "/admin" },

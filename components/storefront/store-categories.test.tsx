@@ -8,11 +8,18 @@ const mocks = vi.hoisted(() => ({
   getCategoryBySlug: vi.fn(),
   getPublishedProducts: vi.fn(),
   searchPublishedProducts: vi.fn(),
+  findIdea: vi.fn(),
+  findIdeas: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NOT_FOUND");
   }),
 }));
 
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("@/lib/db", () => ({
+  prisma: { craftIdea: { findFirst: mocks.findIdea, findMany: mocks.findIdeas } },
+}));
 vi.mock("@/lib/queries/categories", () => ({
   getAllCategories: mocks.getAllCategories,
   getPublishedCategories: mocks.getPublishedCategories,
@@ -89,6 +96,8 @@ beforeEach(() => {
   mocks.getPublishedCategories.mockResolvedValue([]);
   mocks.getPublishedProducts.mockResolvedValue([]);
   mocks.searchPublishedProducts.mockResolvedValue([]);
+  mocks.findIdea.mockResolvedValue(null);
+  mocks.findIdeas.mockResolvedValue([]);
 });
 
 describe("CategoryGrid", () => {
@@ -217,6 +226,36 @@ describe("footer", () => {
     expect(few.querySelector(shopList)).not.toHaveClass("grid-cols-2");
     expect(lots.querySelector(shopList)).toHaveClass("grid-cols-2");
     expect(categoryLinks(lots)).toEqual(hrefs(many));
+  });
+});
+
+describe("craft ideas on the home page and in the footer", () => {
+  const ideaLinks = async () => {
+    const home = await toDom(await Home());
+    const chrome = await toDom(<StorefrontChrome>Page</StorefrontChrome>);
+    return [home, chrome.querySelector("footer")!].map((root) =>
+      [...root.querySelectorAll('a[href^="/craft-ideas"]')].map((link) => link.getAttribute("href")),
+    );
+  };
+
+  it("are linked once an idea is published", async () => {
+    mocks.findIdea.mockResolvedValue({ id: "idea-1" });
+    mocks.findIdeas.mockResolvedValue([
+      { id: "idea-1", title: "Felt play", slug: "felt-play", summary: "Games.", coverUrl: null },
+    ]);
+    const [home, footer] = await ideaLinks();
+    expect(home).toEqual(expect.arrayContaining(["/craft-ideas", "/craft-ideas/felt-play"]));
+    expect(footer).toEqual(["/craft-ideas"]);
+  });
+
+  it("stay hidden before that, and when the lookup fails", async () => {
+    expect(await ideaLinks()).toEqual([[], []]);
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mocks.findIdea.mockRejectedValue(new Error("database down"));
+    mocks.findIdeas.mockRejectedValue(new Error("database down"));
+    expect(await ideaLinks()).toEqual([[], []]);
+    warn.mockRestore();
   });
 });
 

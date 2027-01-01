@@ -24,8 +24,8 @@ import {
   type HeaderAccount,
 } from "@/components/storefront/account-menu";
 import {
+  getNavigationLinks,
   isNavigationLinkActive,
-  navigationLinks,
 } from "@/components/storefront/navigation-links";
 import {
   Sheet,
@@ -47,9 +47,15 @@ const authButtonClass =
  * it in MobileNav made pages such as /categories/[slug] fail when their saved
  * copy was refreshed.
  */
-function MobileNavLinks({ onNavigate }: { onNavigate: () => void }) {
+function MobileNavLinks({
+  onNavigate,
+  showIdeas,
+}: {
+  onNavigate: () => void;
+  showIdeas: boolean;
+}) {
   const pathname = usePathname();
-  return navigationLinks.map(({ href, label }) => {
+  return getNavigationLinks(showIdeas).map(({ href, label }) => {
     const active = isNavigationLinkActive(href, pathname);
     return (
       <Link
@@ -71,9 +77,12 @@ function MobileNavLinks({ onNavigate }: { onNavigate: () => void }) {
 
 export function MobileNav({
   account,
+  showIdeas = false,
 }: {
   /** null when logged out; undefined while the header is still loading. */
   account?: HeaderAccount;
+  /** Link to Craft ideas; only once one is published. */
+  showIdeas?: boolean;
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -193,7 +202,7 @@ export function MobileNav({
             </section>
           ) : null}
 
-          <MobileNavLinks onNavigate={close} />
+          <MobileNavLinks onNavigate={close} showIdeas={showIdeas} />
         </nav>
         <div className="border-brand-foreground/10 mt-auto flex items-center justify-between border-t px-4 py-4">
           <span className="text-brand-foreground/85 text-sm font-medium">

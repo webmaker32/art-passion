@@ -32,3 +32,18 @@ export function revalidateCatalogCache(): void {
   revalidateTag(CATALOG_CACHE_TAG, { expire: 0 });
   revalidatePath("/sitemap.xml");
 }
+
+/** Everything the shop shows from Craft ideas: pages, menu and footer links. */
+export const CRAFT_IDEAS_CACHE_TAG = "craft-ideas";
+
+/** After an idea changes, from a Server Action. */
+export function invalidateCraftIdeasCache(): void {
+  updateTag(CRAFT_IDEAS_CACHE_TAG);
+  revalidatePath("/sitemap.xml");
+}
+
+/** The same for a route handler, where updateTag is not allowed. */
+export function revalidateCraftIdeasCache(): void {
+  revalidateTag(CRAFT_IDEAS_CACHE_TAG, { expire: 0 });
+  revalidatePath("/sitemap.xml");
+}

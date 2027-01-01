@@ -69,6 +69,7 @@ Deploys go through Vercel from the `master` branch. Migrations are a separate, m
 
    - `20261225133210_add_email_log`: only adds the `EmailLog` table and its `EmailStatus` enum. Apply it before the new code goes live: without the table no email is sent, but orders and requests still work.
    - `20261230120000_add_delivery_method_and_courier`: only adds `Order.deliveryMethod` (existing orders become standard), an optional `Order.courier`, and their two enums. Apply it before the new code goes live: checkout and every order page read these.
+   - `20270101090000_add_craft_ideas`: only adds the `CraftIdea` and `CraftIdeaProduct` tables and the `CraftIdeaStatus` enum. Apply it before the new code goes live: the admin Craft ideas pages, `/craft-ideas` and the sitemap read these. Deleting a product or an idea removes only the link between them.
 
    With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
    ```powershell

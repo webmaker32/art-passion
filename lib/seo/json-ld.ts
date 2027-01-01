@@ -186,6 +186,37 @@ export function buildBreadcrumbJsonLd(items: BreadcrumbItem[]): JsonLdObject {
   };
 }
 
+/** A published craft idea. The shop is the author; no person is named. */
+export function buildArticleJsonLd(idea: {
+  title: string;
+  slug: string;
+  summary: string;
+  coverUrl: string | null;
+  publishedAt: Date | null;
+  updatedAt: Date;
+}): JsonLdObject {
+  const url = absoluteUrl(`/craft-ideas/${idea.slug}`);
+  const shop = {
+    "@type": "Organization",
+    "@id": organizationId(),
+    name: siteConfig.storeName,
+    url: absoluteUrl("/"),
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: idea.title,
+    description: idea.summary,
+    ...(idea.coverUrl ? { image: [idea.coverUrl] } : {}),
+    ...(idea.publishedAt ? { datePublished: idea.publishedAt.toISOString() } : {}),
+    dateModified: idea.updatedAt.toISOString(),
+    author: shop,
+    publisher: { ...shop, logo: { "@type": "ImageObject", url: absoluteUrl("/icon.png") } },
+    mainEntityOfPage: url,
+    url,
+  };
+}
+
 /** FAQPage built from lib/content/faq.ts, skipping answers still marked TODO. */
 export function buildFaqJsonLd(items: FaqItem[]): JsonLdObject {
   const answered = items.filter((item) => !item.answer.includes("TODO(owner)"));

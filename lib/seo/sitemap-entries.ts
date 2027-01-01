@@ -8,6 +8,7 @@ import { absoluteUrl } from "@/lib/seo/site-url";
 
 export type SitemapProduct = { slug: string; updatedAt: Date };
 export type SitemapCategory = { slug: string };
+export type SitemapIdea = { slug: string; updatedAt: Date };
 
 type StaticEntry = {
   path: string;
@@ -32,9 +33,11 @@ const staticEntries: StaticEntry[] = [
 export function buildSitemapEntries({
   categories,
   products,
+  ideas = [],
 }: {
   categories: SitemapCategory[];
   products: SitemapProduct[];
+  ideas?: SitemapIdea[];
 }): MetadataRoute.Sitemap {
   return [
     ...staticEntries.map(({ path, changeFrequency, priority }) => ({
@@ -52,6 +55,22 @@ export function buildSitemapEntries({
       lastModified: product.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.7,
+    })),
+    // The list page is thin until the first idea is published.
+    ...(ideas.length > 0
+      ? [
+          {
+            url: absoluteUrl("/craft-ideas"),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
+    ...ideas.map((idea) => ({
+      url: absoluteUrl(`/craft-ideas/${encodeURIComponent(idea.slug)}`),
+      lastModified: idea.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
   ];
 }

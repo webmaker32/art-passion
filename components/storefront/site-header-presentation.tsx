@@ -24,6 +24,7 @@ export function SiteHeaderPresentation({
   urgentAvailable,
   account,
   googleEnabled = false,
+  showIdeas = false,
 }: {
   cart: CartView;
   deliveryFee: number;
@@ -33,6 +34,8 @@ export function SiteHeaderPresentation({
   account?: HeaderAccount;
   /** Offer "Continue with Google" in the welcome popup. */
   googleEnabled?: boolean;
+  /** Link to Craft ideas; only once one is published. */
+  showIdeas?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const { resolvedTheme, setTheme } = useTheme();
@@ -75,7 +78,7 @@ export function SiteHeaderPresentation({
             </span>
           </Link>
 
-          <HeaderNavLinks />
+          <HeaderNavLinks showIdeas={showIdeas} />
 
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <button
@@ -104,7 +107,7 @@ export function SiteHeaderPresentation({
               urgentAvailable={urgentAvailable}
             />
             <div className="lg:hidden">
-              <MobileNav account={account} />
+              <MobileNav account={account} showIdeas={showIdeas} />
             </div>
           </div>
         </Container>

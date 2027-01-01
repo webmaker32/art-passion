@@ -11,6 +11,8 @@ const events = {
   upload_failed: "An image upload failed.",
   upload_cleanup_failed: "An uploaded image needs manual reconciliation.",
   product_delete_asset_cleanup_failed: "A deleted product's remote image needs manual reconciliation.",
+  craft_ideas_unavailable: "The craft ideas could not be loaded; the page was shown without them.",
+  craft_idea_photo_cleanup_failed: "A craft idea photo that is no longer used needs manual reconciliation.",
   revalidation_failed: "Saved changes could not refresh the page cache.",
   health_failed: "The database health check failed.",
   payment_proof_failed: "Saving the customer's payment details failed.",

@@ -13,12 +13,14 @@ import {
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CategoryGrid } from "@/components/storefront/category-grid";
 import { Container } from "@/components/storefront/container";
+import { CraftIdeaGrid } from "@/components/storefront/craft-idea-card";
 import { Section } from "@/components/storefront/section";
 import { Logo } from "@/components/logo";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { ScrollReveal } from "@/components/storefront/scroll-reveal";
 import { SectionHeading } from "@/components/storefront/section-heading";
 import { getAllCategories } from "@/lib/queries/categories";
+import { getPublishedIdeas, ideasOrNone } from "@/lib/queries/craft-ideas";
 import { getPublishedProducts } from "@/lib/queries/products";
 import { buildStoreJsonLd, buildWebSiteJsonLd } from "@/lib/seo/json-ld";
 import {
@@ -71,9 +73,10 @@ const creamButton =
   "inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand-foreground/40 px-6 py-3 font-semibold text-brand-foreground transition-colors duration-interaction hover-fine:hover:border-gold-light hover-fine:hover:bg-brand-foreground/10 focus-visible:outline-gold-light focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export default async function Home() {
-  const [categories, allProducts] = await Promise.all([
+  const [categories, allProducts, latestIdeas] = await Promise.all([
     getAllCategories(),
     getPublishedProducts(),
+    ideasOrNone(getPublishedIdeas(3)),
   ]);
   const giftSets = categories.find(({ slug }) => slug === "gift-sets");
   const featuredProducts = allProducts.slice(0, 4);
@@ -214,6 +217,23 @@ export default async function Home() {
                 title="New arrivals"
               />
               <ProductGrid products={newArrivals} />
+            </Container>
+          </Section>
+        )}
+
+        {/* Latest craft ideas */}
+        {latestIdeas.length > 0 && (
+          <Section aria-labelledby="ideas-heading">
+            <Container>
+              <SectionHeading
+                description="Short, friendly guides for playing, making and giving."
+                eyebrow="From our craft table"
+                headingId="ideas-heading"
+                href="/craft-ideas"
+                linkLabel="All ideas"
+                title="Craft ideas"
+              />
+              <CraftIdeaGrid ideas={latestIdeas} />
             </Container>
           </Section>
         )}

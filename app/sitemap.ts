@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
-    const [categories, products] = await Promise.all([
+    const [categories, products, ideas] = await Promise.all([
       prisma.category.findMany({
         where: { products: { some: { status: "PUBLISHED" } } },
         select: { slug: true },
@@ -19,9 +19,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         where: { status: "PUBLISHED" },
         select: { slug: true, updatedAt: true },
       }),
+      // Ideas are an extra: without them the products must still be listed.
+      prisma.craftIdea
+        .findMany({
+          where: { status: "PUBLISHED" },
+          select: { slug: true, updatedAt: true },
+        })
+        .catch(() => {
+          logger.warn("craft_ideas_unavailable");
+          return [];
+        }),
     ]);
 
-    return buildSitemapEntries({ categories, products });
+    return buildSitemapEntries({ categories, products, ideas });
   } catch {
     logger.warn("sitemap_failed");
 

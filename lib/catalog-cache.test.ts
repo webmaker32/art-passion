@@ -14,8 +14,11 @@ vi.mock("next/cache", () => cacheMocks);
 
 import {
   CATALOG_CACHE_TAG,
+  CRAFT_IDEAS_CACHE_TAG,
   invalidateCatalogCache,
+  invalidateCraftIdeasCache,
   revalidateCatalogCache,
+  revalidateCraftIdeasCache,
 } from "@/lib/catalog-cache";
 
 beforeEach(() => {
@@ -30,6 +33,19 @@ describe("invalidateCatalogCache (Server Actions)", () => {
     expect(cacheMocks.updateTag).toHaveBeenCalledWith(CATALOG_CACHE_TAG);
     expect(cacheMocks.revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
     expect(cacheMocks.revalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("craft ideas cache", () => {
+  it("expires only the craft ideas tag, from an action or a route", () => {
+    invalidateCraftIdeasCache();
+    expect(cacheMocks.updateTag.mock.calls).toEqual([[CRAFT_IDEAS_CACHE_TAG]]);
+    expect(cacheMocks.revalidateTag).not.toHaveBeenCalled();
+
+    revalidateCraftIdeasCache();
+    expect(cacheMocks.revalidateTag.mock.calls).toEqual([[CRAFT_IDEAS_CACHE_TAG, { expire: 0 }]]);
+    expect(cacheMocks.updateTag).toHaveBeenCalledTimes(1);
+    expect(cacheMocks.revalidatePath.mock.calls).toEqual([["/sitemap.xml"], ["/sitemap.xml"]]);
   });
 });
 

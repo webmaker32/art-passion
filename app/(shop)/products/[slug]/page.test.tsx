@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getProductMock, pathnameMock } = vi.hoisted(() => {
+const { findIdeas, getProductMock, pathnameMock } = vi.hoisted(() => {
   // siteConfig reads this once, when the page module is imported.
   process.env.CONTACT_EMAIL = "hello@example.test";
-  return { getProductMock: vi.fn(), pathnameMock: vi.fn() };
+  return {
+    findIdeas: vi.fn(async (): Promise<object[]> => []),
+    getProductMock: vi.fn(),
+    pathnameMock: vi.fn(),
+  };
 });
 
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("@/lib/db", () => ({ prisma: { craftIdea: { findMany: findIdeas } } }));
 vi.mock("@/lib/queries/products", () => ({
   getProductBySlug: getProductMock,
   getPublishedProductSlugs: vi.fn(async () => []),
@@ -108,6 +115,30 @@ describe("product page contact options", () => {
       expect(root.textContent?.includes("Out of stock")).toBe(stock === 0);
     },
   );
+});
+
+describe("ideas for this product", () => {
+  const heading = "Ideas for this product";
+
+  it("shows published ideas that link to the product", async () => {
+    findIdeas.mockResolvedValueOnce([
+      { id: "idea-1", title: "Felt play", slug: "felt-play", summary: "Games.", coverUrl: null },
+    ]);
+    const root = await renderPage(3);
+    expect(root.textContent).toContain(heading);
+    expect(root.querySelector('a[href="/craft-ideas/felt-play"]')).not.toBeNull();
+  });
+
+  it("stays hidden without ideas, and when they cannot be loaded", async () => {
+    expect((await renderPage(3)).textContent).not.toContain(heading);
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    findIdeas.mockRejectedValueOnce(new Error("database down"));
+    const root = await renderPage(3);
+    expect(root.textContent).toContain(product.title);
+    expect(root.textContent).not.toContain(heading);
+    warn.mockRestore();
+  });
 });
 
 describe("product page metadata and 404", () => {

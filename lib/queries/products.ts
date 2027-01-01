@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { CATALOG_CACHE_TAG } from "@/lib/catalog-cache";
 import type { ProductFilters } from "@/lib/product-filters";
 
-const productCardSelect = {
+export const productCardSelect = {
   id: true,
   title: true,
   slug: true,

@@ -56,6 +56,9 @@ describe("admin navigation helpers", () => {
     expect(adminBreadcrumbs("/admin/products/new").at(-1)).toEqual({
       label: "New product",
     });
+    expect(adminBreadcrumbs("/admin/craft-ideas/new").at(-1)).toEqual({
+      label: "New idea",
+    });
   });
 
   it("caps badge text at 9+", () => {

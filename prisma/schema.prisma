@@ -77,31 +77,32 @@ model Category {
 }
 
 model Product {
-  id               String         @id @default(cuid())
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @default(now()) @updatedAt
+  id               String             @id @default(cuid())
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @default(now()) @updatedAt
   categoryId       String
   title            String
-  slug             String         @unique
+  slug             String             @unique
   shortDescription String?
   description      String
-  whatsIncluded    String[]       @default([])
+  whatsIncluded    String[]           @default([])
   type             ProductType
   materials        String[]
   size             String?
   recommendedAge   String?
   safetyNote       String?
   tags             String[]
-  madeToOrder      Boolean        @default(false)
+  madeToOrder      Boolean            @default(false)
   leadTimeDays     Int
   // "Customise (optional)" on the product page. The setup (colours, items,
   // extras, note) is validated by lib/customisation.ts and is kept while off.
-  customisable     Boolean        @default(false)
+  customisable     Boolean            @default(false)
   customisation    Json?
-  status           ProductStatus  @default(DRAFT)
-  category         Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status           ProductStatus      @default(DRAFT)
+  category         Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images           ProductImage[]
   variants         Variant[]
+  craftIdeas       CraftIdeaProduct[]
 }
 
 model ProductImage {
@@ -410,4 +411,48 @@ model EmailLog {
   createdAt DateTime    @default(now())
   key       String      @unique
   status    EmailStatus @default(SENDING)
+}
+
+enum CraftIdeaStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// A short article on /craft-ideas, written in admin. Only PUBLISHED ideas are
+// ever read by the shop. sections is plain text: [{ heading?, text }].
+model CraftIdea {
+  id            String             @id @default(cuid())
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @default(now()) @updatedAt
+  title         String
+  slug          String             @unique
+  summary       String
+  sections      Json
+  status        CraftIdeaStatus    @default(DRAFT)
+  // Set the first time the idea is published, then kept.
+  publishedAt   DateTime?
+  // Stored in Cloudinary under art-passion/craft-ideas.
+  coverPublicId String?            @unique
+  coverUrl      String?
+  coverAlt      String             @default("")
+  ageRange      String?
+  timeNeeded    String?
+  materials     String[]           @default([])
+  products      CraftIdeaProduct[]
+
+  @@index([status, publishedAt])
+}
+
+// Links an idea to a product, in the order chosen in admin (at most 4, checked
+// by the server). Deleting either side removes only this link.
+model CraftIdeaProduct {
+  ideaId    String
+  productId String
+  position  Int
+  idea      CraftIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([ideaId, productId])
+  @@unique([ideaId, position])
+  @@index([productId])
 }

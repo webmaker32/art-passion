@@ -3,7 +3,7 @@
  * Admin access audit. With no admin session:
  *  - every admin page and the panel layout redirects to /admin/login,
  *  - every admin server action returns the "sign in again" result,
- *  - the admin upload route answers 401,
+ *  - the admin upload routes answer 401,
  * and none of them reads or writes any data (the database and image storage
  * are traps that fail the test if touched). The real guards in
  * lib/admin-auth.ts run; only the session cookie reader is replaced.
@@ -97,6 +97,18 @@ const pages: Array<[string, () => Promise<PageModule>, object]> = [
     () => import("@/app/admin/(panel)/requests/[id]/page"),
     { params: params({ id: "request-1" }), searchParams: noSearch },
   ],
+  ["/admin/craft-ideas", () => import("@/app/admin/(panel)/craft-ideas/page"), {}],
+  ["/admin/craft-ideas/new", () => import("@/app/admin/(panel)/craft-ideas/new/page"), {}],
+  [
+    "/admin/craft-ideas/[id]",
+    () => import("@/app/admin/(panel)/craft-ideas/[id]/page"),
+    { params: params({ id: "idea-1" }) },
+  ],
+  [
+    "/admin/craft-ideas/[id]/preview",
+    () => import("@/app/admin/(panel)/craft-ideas/[id]/preview/page"),
+    { params: params({ id: "idea-1" }) },
+  ],
   ["admin panel layout", () => import("@/app/admin/(panel)/layout"), { children: null }],
 ];
 
@@ -138,6 +150,12 @@ const actions: Array<[string, string, () => Promise<Record<string, unknown>>, un
   ["admin-images", "moveProductImage", () => import("@/actions/admin-images"), [{ productId: "p1", imageId: "i1", direction: "up" }]],
   ["admin-images", "updateProductImageAlt", () => import("@/actions/admin-images"), [{ productId: "p1", imageId: "i1", alt: "x" }]],
   ["admin-images", "deleteProductImage", () => import("@/actions/admin-images"), [{ productId: "p1", imageId: "i1" }]],
+  ["admin-craft-ideas", "saveAdminIdea", () => import("@/actions/admin-craft-ideas"), [{}, "idea-1"]],
+  ["admin-craft-ideas", "publishAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
+  ["admin-craft-ideas", "unpublishAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
+  ["admin-craft-ideas", "deleteAdminIdea", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
+  ["admin-craft-ideas", "updateAdminIdeaCoverAlt", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1", alt: "x" }]],
+  ["admin-craft-ideas", "deleteAdminIdeaCover", () => import("@/actions/admin-craft-ideas"), [{ ideaId: "idea-1" }]],
 ];
 
 describe("admin server actions without a session", () => {
@@ -176,6 +194,22 @@ describe("admin route handlers without a session", () => {
     expect(body).toMatchObject({ success: false, code: "unauthenticated" });
     expect(body).not.toHaveProperty("image");
     expect(body).not.toHaveProperty("images");
+    expect(touched).toEqual([]);
+  });
+
+  it("POST /admin/api/craft-ideas/cover answers 401 with no data", async () => {
+    const { POST } = await import("@/app/admin/api/craft-ideas/cover/route");
+    const response = await POST(
+      new Request("https://shop.test/admin/api/craft-ideas/cover", {
+        method: "POST",
+        headers: { "x-admin-upload": "1" },
+        body: new FormData(),
+      }),
+    );
+    expect(response.status).toBe(401);
+    const body = await response.json();
+    expect(body).toMatchObject({ success: false, code: "unauthenticated" });
+    expect(body).not.toHaveProperty("cover");
     expect(touched).toEqual([]);
   });
 });

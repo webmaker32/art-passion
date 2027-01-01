@@ -4,6 +4,7 @@ import { Heart, Mail, MessageCircle, Truck, Wallet } from "lucide-react";
 import { cn } from "cn";
 import { Container } from "@/components/storefront/container";
 import { Logo } from "@/components/logo";
+import { craftIdeasLink } from "@/components/storefront/navigation-links";
 import type { StoreCategory } from "@/lib/queries/categories";
 import { deliveryInfoLine, isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -28,7 +29,14 @@ const MAX_SINGLE_COLUMN_LINKS = 8;
 
 const copyrightYear = new Date().getFullYear();
 
-export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
+export function SiteFooter({
+  categories,
+  showIdeas = false,
+}: {
+  categories: StoreCategory[];
+  /** Link to Craft ideas; only once one is published. */
+  showIdeas?: boolean;
+}) {
   const whatsapp = buildWhatsAppLink({
     number: siteConfig.whatsappNumber,
     message:
@@ -106,7 +114,10 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <SocialLinks hasFacebook={hasFacebook} hasInstagram={hasInstagram} />
         </div>
         <FooterLinkList heading="Shop" links={shopLinks} />
-        <FooterLinkList heading="Help" links={helpLinks} />
+        <FooterLinkList
+          heading="Help"
+          links={showIdeas ? [craftIdeasLink, ...helpLinks] : helpLinks}
+        />
         <FooterLinkList heading="Company" links={companyLinks} />
       </Container>
 

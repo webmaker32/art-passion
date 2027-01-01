@@ -73,6 +73,17 @@ describe("MobileNav", () => {
     expect(menu.getByRole("button", { name: "Close" })).toHaveClass("top-3", "right-3", "size-11");
   });
 
+  it("links to Craft ideas only once one is published", async () => {
+    const { unmount } = render(<MobileNav account={null} />);
+    let { menu } = await openMenu();
+    expect(menu.queryByRole("link", { name: "Craft ideas" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<MobileNav account={null} showIdeas />);
+    ({ menu } = await openMenu());
+    expect(menu.getByRole("link", { name: "Craft ideas" })).toHaveAttribute("href", "/craft-ideas");
+  });
+
   it("shows Go to admin only for the owner's account", async () => {
     const { unmount } = render(<MobileNav account={{ name: "Ayesha Khan" }} />);
     let { menu } = await openMenu();

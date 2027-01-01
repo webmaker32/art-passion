@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -10,13 +9,13 @@ import {
   Ruler,
   ShieldCheck,
   Truck,
-  type LucideIcon,
 } from "lucide-react";
-import { cn } from "cn";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/storefront/breadcrumb";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { Container } from "@/components/storefront/container";
+import { CraftIdeaGrid } from "@/components/storefront/craft-idea-card";
+import { DetailCard } from "@/components/storefront/detail-card";
 import { Badge } from "@/components/ui/badge";
 import { ProductGallery } from "@/components/storefront/product-gallery";
 import { ProductGrid } from "@/components/storefront/product-grid";
@@ -25,6 +24,7 @@ import { SectionHeading } from "@/components/storefront/section-heading";
 import { activeCustomisation } from "@/lib/customisation";
 import { formatPrice } from "@/lib/format";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
+import { getIdeasForProduct, ideasOrNone } from "@/lib/queries/craft-ideas";
 import {
   getProductBySlug,
   getPublishedProductSlugs,
@@ -89,10 +89,13 @@ export default async function ProductPage({
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const relatedProducts = await getRelatedProducts({
-    categorySlug: product.category.slug,
-    productSlug: product.slug,
-  });
+  const [relatedProducts, ideas] = await Promise.all([
+    getRelatedProducts({
+      categorySlug: product.category.slug,
+      productSlug: product.slug,
+    }),
+    ideasOrNone(getIdeasForProduct(product.id)),
+  ]);
   const productUrl = absoluteUrl(`/products/${product.slug}`);
 
   const breadcrumbItems = [
@@ -234,6 +237,17 @@ export default async function ProductPage({
         </div>
       </section>
 
+      {ideas.length > 0 && (
+        <section className="border-silver mt-16 border-t pt-10">
+          <SectionHeading
+            href="/craft-ideas"
+            linkLabel="All ideas"
+            title="Ideas for this product"
+          />
+          <CraftIdeaGrid ideas={ideas} />
+        </section>
+      )}
+
       {relatedProducts.length > 0 && (
         <section className="border-silver mt-16 border-t pt-10">
           <SectionHeading
@@ -251,38 +265,5 @@ export default async function ProductPage({
         </section>
       )}
     </Container>
-  );
-}
-
-function DetailCard({
-  icon: Icon,
-  title,
-  children,
-  className,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "border-silver bg-card shadow-soft rounded-2xl border p-5",
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="bg-gold/20 text-gold-text dark:text-gold-light inline-flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <Icon aria-hidden="true" className="size-4.5" />
-        </span>
-        <h3 className="font-heading text-card-foreground text-base font-semibold">
-          {title}
-        </h3>
-      </div>
-      <div className="text-muted-foreground mt-3 text-sm leading-relaxed">
-        {children}
-      </div>
-    </div>
   );
 }

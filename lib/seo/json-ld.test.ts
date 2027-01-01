@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import {
+  buildArticleJsonLd,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildProductJsonLd,
@@ -183,6 +184,41 @@ describe("site name JSON-LD", () => {
       false,
     );
     expect(blocked).not.toContain("/");
+  });
+});
+
+describe("craft idea JSON-LD", () => {
+  const idea = {
+    title: "Felt play ideas",
+    slug: "felt-play-ideas",
+    summary: "Three quiet games.",
+    coverUrl: "https://example.test/cover.jpg",
+    publishedAt: new Date("2026-12-20T05:00:00.000Z"),
+    updatedAt: new Date("2026-12-21T05:00:00.000Z"),
+  };
+
+  it("describes an article written and published by the shop", () => {
+    const url = "http://localhost:3000/craft-ideas/felt-play-ideas";
+    const shop = { "@type": "Organization", name: "Art Passion", url: buildStoreJsonLd().url };
+    expect(buildArticleJsonLd(idea)).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: "Felt play ideas",
+      description: "Three quiet games.",
+      image: ["https://example.test/cover.jpg"],
+      datePublished: "2026-12-20T05:00:00.000Z",
+      dateModified: "2026-12-21T05:00:00.000Z",
+      author: shop,
+      publisher: { ...shop, logo: { "@type": "ImageObject" } },
+      mainEntityOfPage: url,
+      url,
+    });
+  });
+
+  it("leaves out a missing photo or date", () => {
+    const article = buildArticleJsonLd({ ...idea, coverUrl: null, publishedAt: null });
+    expect(article).not.toHaveProperty("image");
+    expect(article).not.toHaveProperty("datePublished");
   });
 });
 

@@ -13,7 +13,7 @@
 6. Done: Launch fixes, analytics, Google Search Console (22 December 2026)
 7. Courier tracking links and urgent delivery: live since 31 December 2026
    - Done: gift message at checkout (it was already built; checked in a local browser run)
-8. Craft ideas section
+8. Craft ideas section: built on this computer on 1 January 2027, not pushed, not live (see "Craft ideas" below)
 9. Customer emails, sent through the shop's Gmail (no verified domain needed): live since 28 December 2026; no real email from the live shop confirmed yet
    - "Payment received" and "On its way" emails: live since 31 December 2026. The "On its way" email has not been seen to send yet. No other status emails.
 10. Discount codes and sale pricing
@@ -95,7 +95,7 @@ Plan (agreed with the owner):
   - Resend domain (as of 21 December 2026): emails sent from onboarding@resend.dev, so only the Resend account owner received them, and customer emails needed a verified domain. Update 28 December 2026: the live code uses the shop's Gmail instead, so no verified domain is needed (After launch item 9; no real email from the live shop confirmed yet).
   - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026).
   - Forgot password was removed completely on 21 December 2026 at the owner's request (pages /forgot-password and /reset-password, reset actions, reset emails and their rate limit). The CustomerPasswordReset table was left in place. Update 28 December 2026: forgot password is built again, uses the shop's Gmail and is live (no real reset email from the live shop confirmed yet).
-  - Continue with Google: Google project and consent screen made; the button is on the live site since 29 December 2026, on art-passion.vercel.app. Google branding verification is still open.
+  - Continue with Google: Google project and consent screen made; the button is on the live site since 29 December 2026, on art-passion.vercel.app. Google branding verification is still open: the owner asked for another review on 29 December 2026, waiting for the answer.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).
 
@@ -147,7 +147,7 @@ Plan (agreed with the owner):
 - Still to do, in this order:
   - Done: pushed, and /privacy-policy, the home page and the footer checked on the live site.
   - Done: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set on Vercel. The button shows on live and Google accepts the return address. A full Google login on live was not tested (owner chose to skip it).
-  - Owner: ask Google to verify again.
+  - Done: the owner asked Google for an additional branding review on 29 December 2026. Waiting for Google's answer.
 - The policy makes promises that no code does. Do these by hand:
   - Delete orders and accepted custom requests after 6 months, until the automatic clean-up is switched on (see "Automatic clean-up").
   - Delete an account when a customer asks by message.
@@ -181,8 +181,24 @@ Plan (agreed with the owner):
 
 ## Automatic clean-up (2026-12-31)
 
-- Built and committed locally, not pushed yet. No migration. Off until CRON_SECRET is set in Vercel, and then show-only: it lists order and request numbers and deletes nothing. Real deleting also needs CLEANUP_DELETE set to "on".
+- Built and committed locally (794a845), not pushed yet. No migration. Off until CRON_SECRET is set in Vercel, and then show-only: it lists order and request numbers and deletes nothing. Real deleting also needs CLEANUP_DELETE set to "on".
 - Once deleting is on, it deletes each day: finished orders after 6 months, accepted requests after 6 months and other requests after 12 months, with photos. Rules: lib/data-retention.ts; how it works: docs/OPERATIONS.md.
 - Kept longer than the policy says: unfinished orders, anything finished or accepted that was changed in the last 30 days, and accepted requests with a "needed by" date still ahead. The policy now says so ("When we keep them longer"); the owner approved the sentence on 1 January 2027.
 - Tried on sample records in the "local" database. Photo deletion was tested with fake storage only, never with real photos.
 - Before switching deleting on: read the show-only list, save the sales records needed for accounts and tax, and ask an accountant how long to keep them.
+
+## Craft ideas (roadmap item 8, 2027-01-01)
+
+- Built and committed on this computer only. Typecheck, lint, 1,886 tests, the build and a browser check passed. Not pushed, not live.
+- Admin: "Craft ideas" under Catalogue: list, add, edit, preview, publish, unpublish and delete. Each idea can have a cover photo (own Cloudinary folder art-passion/craft-ideas) and up to 4 linked products.
+- Shop: /craft-ideas, a page for each idea, the latest 3 on the home page, and "Ideas for this product" on product pages. Links are in the footer and phone menu, and in the header from 1280px wide. All links stay hidden until one idea is published.
+- Search engines: ideas are in the sitemap and have Article data.
+- Migration 20270101090000_add_craft_ideas only adds to the database. Applied to "local" only, not to live.
+- To go live, in this order:
+  - Back up the live database.
+  - Apply the migration to live.
+  - Push. This also sends the "Automatic clean-up" commit, which is not pushed yet.
+  - Check on live that an unknown idea address gives a real 404. The local server gives 200 with noindex, as it does for unknown products; live gives 404 for products.
+- To do soon (not done):
+  - Remove painting kits from the site, because the shop does not sell them: About, Shop, Search, home and SEO descriptions, lib/catalog.ts (category), lib/seo/json-ld.ts, lib/seo/share-metadata.ts and the seed data.
+  - Unknown category addresses give 200 on the live shop instead of 404.

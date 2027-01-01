@@ -14,7 +14,7 @@ export function AdminPageHeader({
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold break-words">{title}</h1>
         {description && (
-          <p className="text-muted-foreground mt-1.5 max-w-2xl text-sm leading-6">
+          <p className="text-muted-foreground mt-1.5 max-w-2xl text-sm leading-6 wrap-anywhere">
             {description}
           </p>
         )}

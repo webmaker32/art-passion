@@ -79,11 +79,14 @@ export function shareMetadata({
   description,
   path,
   image = DEFAULT_SHARE_IMAGE,
+  article,
 }: {
   title: string;
   description: string;
   path?: string;
   image?: ShareImage;
+  /** Marks the page as an article, with its dates (ISO). */
+  article?: { publishedTime?: string; modifiedTime?: string };
 }): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
@@ -92,7 +95,9 @@ export function shareMetadata({
       ...(path ? { url: path } : {}),
       siteName: siteConfig.storeName,
       locale: SHARE_LOCALE,
-      type: "website",
+      ...(article
+        ? { type: "article" as const, ...article }
+        : { type: "website" as const }),
       images: [image],
     },
     twitter: {
