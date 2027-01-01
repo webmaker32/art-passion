@@ -43,6 +43,11 @@ const envSchema = z.object({
   // or password account) sees a "Go to admin" link. The link grants nothing:
   // /admin keeps its own login. Optional: no link when unset.
   ADMIN_EMAIL: z.string().trim().optional(),
+  // Lets Vercel call the daily clean-up of old orders and requests (at least 32
+  // characters). On its own it only shows what would be deleted.
+  CRON_SECRET: z.string().trim().optional(),
+  // Exactly "on": the clean-up really deletes. Anything else: show only.
+  CLEANUP_DELETE: z.string().trim().optional(),
 });
 
 export const env = envSchema.parse({
@@ -68,4 +73,6 @@ export const env = envSchema.parse({
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+  CRON_SECRET: process.env.CRON_SECRET,
+  CLEANUP_DELETE: process.env.CLEANUP_DELETE,
 });

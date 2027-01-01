@@ -8,8 +8,8 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "31 December 2026";
-export const legalLastUpdatedIso = "2026-12-31";
+export const legalLastUpdated = "1 January 2027";
+export const legalLastUpdatedIso = "2027-01-01";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
@@ -18,7 +18,8 @@ export const legalLastUpdatedIso = "2026-12-31";
 // Re-approved by the owner on 29 December 2026, including the Google user data
 // section, the customer account wording (account data, login cookie, Google
 // login), account deletion from My account, visitor statistics, Customise choices, custom order
-// details and the emails the shop sends. Set back to false if the policy text changes.
+// details and the emails the shop sends. The "When we keep them longer" line was
+// approved on 1 January 2027. Set back to false if the policy text changes.
 export const ownerApprovedPolicyText = true;
 
 /**
@@ -90,6 +91,7 @@ const retentionRules = [
   "**Orders:** 6 months, for accounts and tax.",
   "**Custom requests we do not accept, and their photos:** up to 12 months. We delete them, photos included, whenever you ask.",
   "**Custom requests we accept, and their photos:** 6 months, like orders.",
+  "**When we keep them longer:** we keep an order until it is delivered, cancelled or refunded. We may also keep an order or an accepted request for 30 days after we last update it, and an accepted request until the date you need it by.",
   "**Website error reports:** these are kept for a short time to fix problems. We remove personal details such as names, addresses and gift messages from them.",
 ];
 

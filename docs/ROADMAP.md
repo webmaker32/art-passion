@@ -149,10 +149,10 @@ Plan (agreed with the owner):
   - Done: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set on Vercel. The button shows on live and Google accepts the return address. A full Google login on live was not tested (owner chose to skip it).
   - Owner: ask Google to verify again.
 - The policy makes promises that no code does. Do these by hand:
-  - Delete orders and accepted custom requests after 6 months.
+  - Delete orders and accepted custom requests after 6 months, until the automatic clean-up is switched on (see "Automatic clean-up").
   - Delete an account when a customer asks by message.
   - Tell customers who log in with Google before changing how their data is used.
-- Possible later task: automatic clean-up of old orders and requests.
+- Automatic clean-up of old orders and requests: built on 31 December 2026, see below.
 
 ## Couriers, urgent delivery and status emails (2026-12-30)
 
@@ -178,3 +178,11 @@ Plan (agreed with the owner):
 - Cause: the header menus and the WhatsApp button read the page address while Next was rebuilding the category page. They now wait safely. Not known whether live customers saw it: Sentry has no such report from live.
 - Sentry reports from builds on this computer are now labelled "local". Live stays "production" (from VERCEL_ENV, so keep Vercel's system environment variables switched on).
 - Pushed (6657681) and live since 31 December 2026. No migration. The owner confirmed that Vercel's system environment variables are switched on.
+
+## Automatic clean-up (2026-12-31)
+
+- Built and committed locally, not pushed yet. No migration. Off until CRON_SECRET is set in Vercel, and then show-only: it lists order and request numbers and deletes nothing. Real deleting also needs CLEANUP_DELETE set to "on".
+- Once deleting is on, it deletes each day: finished orders after 6 months, accepted requests after 6 months and other requests after 12 months, with photos. Rules: lib/data-retention.ts; how it works: docs/OPERATIONS.md.
+- Kept longer than the policy says: unfinished orders, anything finished or accepted that was changed in the last 30 days, and accepted requests with a "needed by" date still ahead. The policy now says so ("When we keep them longer"); the owner approved the sentence on 1 January 2027.
+- Tried on sample records in the "local" database. Photo deletion was tested with fake storage only, never with real photos.
+- Before switching deleting on: read the show-only list, save the sales records needed for accounts and tax, and ask an accountant how long to keep them.

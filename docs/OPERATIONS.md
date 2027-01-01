@@ -26,6 +26,25 @@ Dumps contain customer data. Restrict folder permissions (including Windows ACLs
 
 For point-in-time recovery, open **Neon Console → project → Branches → select branch → Restore**. Available history depends on the project's restore window/plan; confirm retention in the console. Prefer restoring to a recovery branch and verifying before any production change.
 
+## Automatic clean-up
+Once a day, between 3 and 4 am Pakistan time, Vercel calls `/api/cron/cleanup` (`vercel.json`). It finds these records, as the privacy policy promises:
+- delivered, cancelled and refunded orders 6 months after the order date, with their items, history and email records;
+- accepted and completed custom requests 6 months after they were sent, unless the "needed by" date is still ahead, and all other requests after 12 months; photos go too.
+
+An order, or an accepted or completed request, is kept for at least 30 days after its last change in admin, so send any refund within that time. Orders that are not finished are never deleted, so mark old orders as delivered or cancelled. An accepted request is deleted even if the work is not finished, unless its "needed by" date is still ahead. At most 50 orders and 20 requests go per run. The rules are in `lib/data-retention.ts`; change them together with the policy text.
+
+It has two settings in Vercel (Production only). Redeploy after changing either:
+- `CRON_SECRET` lets it run in **show-only** mode: it lists the order and request numbers the next run would delete (at most 50 orders and 20 requests; later runs can delete others), and deletes nothing.
+- `CLEANUP_DELETE` set to exactly `on` makes it delete them **permanently**. Remove it to go back to show-only.
+
+Vercel's log only says that it ran. To see the list, run this in PowerShell and paste the secret when asked. Once `CLEANUP_DELETE` is `on`, the same command deletes:
+
+```powershell
+Invoke-RestMethod https://art-passion.vercel.app/api/cron/cleanup -Headers @{ Authorization = "Bearer " + [Net.NetworkCredential]::new("", (Read-Host "CRON_SECRET" -AsSecureString)).Password } | ConvertTo-Json
+```
+
+Before switching deleting on, save any sales records you need for accounts and tax: deleted orders also leave the admin totals. Emails in Gmail and Neon backup branches are not touched; delete old ones by hand.
+
 ## Weekly owner checklist
 - Run a backup and confirm a new complete `.sql` file exists.
 - Copy that backup to encrypted off-device storage and check the previous copy still opens.
@@ -70,6 +89,8 @@ Vercel builds read the database (catalogue pages are prerendered), so the databa
 Required: `DATABASE_URL`, `DIRECT_URL`, `CART_COOKIE_SECRET`, `ORDER_ACCESS_SECRET`, `ADMIN_SESSION_SECRET`, `CUSTOMER_SESSION_SECRET` (each at least 32 characters), `WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
 
 Optional: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn on "Continue with Google" for customers; without both the button is hidden. Register `<NEXT_PUBLIC_SITE_URL>/login/google/callback` as the redirect URI in Google Cloud.
+
+Optional: `CRON_SECRET` (at least 32 random characters, Production only) lets the daily clean-up run in show-only mode. `CLEANUP_DELETE` set to exactly `on` makes it delete permanently. See "Automatic clean-up".
 
 Optional: `ADMIN_EMAIL` is the owner's email. A customer logged in with it (verified Google or password account) sees a "Go to admin" link; the link grants no access, /admin still needs the admin login. `ADMIN_PASSWORD` is only for local browser checks; do not set it in Vercel.
 

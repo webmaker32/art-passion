@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/image", () => ({
@@ -118,6 +118,9 @@ describe("order status timeline", () => {
   });
 
   it("shows text states, not colour alone, and a cancelled note", () => {
+    // The year is only shown for dates in another year.
+    vi.setSystemTime(new Date("2026-12-05T05:00:00Z"));
+    onTestFinished(() => void vi.useRealTimers());
     render(
       <OrderStatusTimeline
         order={{ ...base, status: "CANCELLED", cancelledAt: new Date("2026-12-04T05:40:00Z") }}

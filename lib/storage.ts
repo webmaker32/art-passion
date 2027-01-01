@@ -125,11 +125,14 @@ export const cloudinaryProvider: StorageProvider = {
   async destroyImage(publicId, access = "upload") {
     try {
       ensureConfigured();
-      const result = await cloudinary.uploader.destroy(publicId, {
+      const options = {
         type: access,
         // Clears copies kept by the delivery network too.
         invalidate: true,
-      });
+        // Supported by the SDK, but missing from its type for destroy.
+        timeout: 10_000,
+      };
+      const result = await cloudinary.uploader.destroy(publicId, options);
       // Cloudinary returns { result: "ok" | "not found" }.
       if (result?.result === "ok" || result?.result === "not found") {
         return { ok: true };

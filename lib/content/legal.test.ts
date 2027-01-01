@@ -66,10 +66,10 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (31 December 2026)", () => {
-  it("is dated 31 December 2026 and approved by the owner", () => {
-    expect(legalLastUpdated).toBe("31 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-31");
+describe("owner's final policy document (1 January 2027)", () => {
+  it("is dated 1 January 2027 and approved by the owner", () => {
+    expect(legalLastUpdated).toBe("1 January 2027");
+    expect(legalLastUpdatedIso).toBe("2027-01-01");
     expect(ownerApprovedPolicyText).toBe(true);
   });
 
@@ -206,6 +206,9 @@ describe("policy wording", () => {
     expect(policyText.records).toContain(
       "Custom requests we do not accept, and their photos: up to 12 months. We delete them, photos included, whenever you ask.",
     );
+    expect(policyText.records).toContain(
+      "When we keep them longer: we keep an order until it is delivered, cancelled or refunded. We may also keep an order or an accepted request for 30 days after we last update it, and an accepted request until the date you need it by.",
+    );
     expect(policyText.records).not.toMatch(/unless they are still needed/);
   });
 
@@ -274,7 +277,9 @@ describe("policy wording", () => {
     const withoutRefundRules = allPolicyText
       .replaceAll(policyText.refunds, "")
       .replaceAll(policyText.customItems, "")
-      .replaceAll(policyText.unavailableItems, "");
+      .replaceAll(policyText.unavailableItems, "")
+      // An order status in the record-keeping rule, not a refund promise.
+      .replaceAll("until it is delivered, cancelled or refunded", "");
     expect(withoutRefundRules).not.toMatch(/refund/i);
   });
 
